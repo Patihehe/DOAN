@@ -1,5 +1,4 @@
 #!/bin/bash
-# Defender (tram analyst). Tao san file bai lam mau cho sinh vien dien dap an.
 if [ ! -f /home/ubuntu/answers.txt ]; then
 cat > /home/ubuntu/answers.txt <<'TXT'
 # ===== BAI LAM - Bai 3: Baseline & bat thuong =====

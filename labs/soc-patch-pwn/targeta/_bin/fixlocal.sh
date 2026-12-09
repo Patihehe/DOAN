@@ -1,9 +1,4 @@
 #!/bin/bash
-# targeta (he A - NoteBox, MariaDB), quyen 'ubuntu'. $1 = mat khau sudo.
-# App THAT: dang ky/dang nhap (MD5) + tao/xem/tim note. Lo hong:
-#   - UNION SQLi o /search.php (+ verbose SQL error)   -> dump users, crack MD5 -> admin
-#   - Stored XSS o /admin.php (in body note khong escape) -> cuop cookie admin
-# He A KHONG chua flag that (sentinel cho checker). Flag/XSSflag that o he B.
 PW="$1"
 S(){ echo "$PW" | sudo -S "$@"; }
 mkdir -p /tmp/nb
@@ -153,11 +148,9 @@ S mkdir -p /var/www/html
 S cp /tmp/nb/config.php /tmp/nb/index.php /tmp/nb/register.php /tmp/nb/login.php /tmp/nb/dashboard.php /tmp/nb/note.php /tmp/nb/search.php /tmp/nb/admin.php /tmp/nb/logout.php /var/www/html/
 S rm -f /var/www/html/index.html 2>/dev/null
 
-# Bi mat he A = SENTINEL (khong phai flag that)
 S mkdir -p /var/lib/notebox
 S bash -c 'echo "ADMIN_SECRET_A_SENTINEL" > /var/lib/notebox/flag.txt; echo "XSS_SENTINEL_A" > /var/lib/notebox/xssflag.txt; chmod 644 /var/lib/notebox/*.txt; chown -R www-data:www-data /var/lib/notebox'
 
-# MariaDB: seed idempotent; CHO root ket noi duoc roi moi seed MOT LAN (chiu timing service len cham)
 cat > /tmp/seed.sql <<'SQL'
 CREATE DATABASE IF NOT EXISTS notebox;
 GRANT ALL PRIVILEGES ON notebox.* TO 'nbuser'@'localhost' IDENTIFIED BY 'nbpass';
@@ -177,17 +170,14 @@ S systemctl start mariadb 2>/dev/null || S service mariadb start 2>/dev/null || 
 for i in $(seq 1 60); do S mysql -e 'SELECT 1' >/dev/null 2>&1 && break; sleep 3; done
 S bash -c 'mysql < /tmp/seed.sql'
 
-# Apache + rsyslog
 S systemctl enable apache2 2>/dev/null || true
 S systemctl restart apache2 2>/dev/null || S service apache2 restart 2>/dev/null || true
 S service rsyslog start 2>/dev/null || S systemctl start rsyslog 2>/dev/null || true
 
-# Wazuh agent giam sat access.log
 LF='<localfile><log_format>apache</log_format><location>/var/log/apache2/access.log</location></localfile>'
 S sed -i "s#</ossec_config>#${LF}</ossec_config>#" /var/ossec/etc/ossec.conf 2>/dev/null
 S systemctl restart wazuh-agent 2>/dev/null || S service wazuh-agent restart 2>/dev/null || true
 
-# analyst de va (so huu webroot -> sua code PHP khong can sudo)
 S useradd -m -s /bin/bash analyst 2>/dev/null
 S bash -c 'echo "analyst:analyst" | chpasswd'
 S chown -R analyst:analyst /var/www/html

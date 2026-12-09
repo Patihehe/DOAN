@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-# Sinh labs/install-<lab>.sh (dang heredoc nhu cac file install-* hien co) tu thu muc labs/<lab>/.
-# Dung:  python3 labs/_shared/make-install.py soc-privesc "mo ta 1 dong"
 import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 lab, desc = sys.argv[1], (sys.argv[2] if len(sys.argv) > 2 else "")

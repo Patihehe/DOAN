@@ -1,5 +1,4 @@
 #!/bin/bash
-# Chup trang thai target luc checkwork/stoplab -> prestop.stdout (dung cham diem).
 trap "echo Timed out; exit" SIGTERM
 
 echo "PRESTOP_MARKER"

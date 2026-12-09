@@ -1,7 +1,4 @@
 #!/bin/bash
-# prestop defender (Bai 18): 'sudo -n /usr/local/sbin/bai18-thu-thap' (root) in phieu DA DONG BANG + nhat ky
-# watcher (moc lan dau ghi tung INC), nhat ky kiem-thu-luat / goi-y, khao sat.
-# Labtainers LOI grader neu result thieu -> thu-thap loi/qua gio thi in gia tri giu cho (999998, moi goal N).
 trap "echo Timed out; exit" SIGTERM
 ls -t /home/ubuntu/.local/result/prestop.stdout.* 2>/dev/null | tail -n +2 | xargs -r rm -f 2>/dev/null
 echo "DEFENDER18_MARKER"

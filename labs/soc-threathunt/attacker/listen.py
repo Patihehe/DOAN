@@ -1,19 +1,17 @@
 #!/usr/bin/env python3
-# C2 listener: nghe cong C2PORT, GHI LOG moi ket noi reverse shell goi ve,
-# va GIU ket noi mo (de phia phong thu thay ket noi ESTABLISHED khi dieu tra).
 import socket
 import threading
 import time
 
 HOST = "0.0.0.0"
-PORT = C2PORT  # ca nhan hoa qua RAND_REPLACE
+PORT = C2PORT
 
 def handle(conn, addr):
     print(time.strftime("%Y-%m-%d %H:%M:%S"), "CONNECT from", addr, flush=True)
     try:
-        conn.sendall(b"id\n")          # gui 1 lenh (mo phong C2 ra lenh)
+        conn.sendall(b"id\n")
         while True:
-            data = conn.recv(4096)     # giu ket noi, doc output shell
+            data = conn.recv(4096)
             if not data:
                 break
     except Exception:

@@ -1,22 +1,4 @@
 #!/usr/bin/env python3
-# ============================================================================
-# replay.py - phat lai bo kich ban log (JSONL) qua Wazuh logtest, dem TP/FP/FN theo ho luat.
-# Ha tang DUNG CHUNG (Bai 16, 17, 18). Xem README.md cung thu muc.
-#
-# Dinh dang moi dong JSONL:
-#   {"id": "l1-m-03", "family": "l1", "label": "mal"|"benign", "variant": "...",
-#    "window_s": 600, "lines": ["<dong syslog 1>", "<dong syslog 2>", ...]}
-#
-# Quy uoc dem (theo KICH BAN, khong theo dong log):
-#   - Moi kich ban = 1 phien logtest rieng (token rieng) -> luat tan suat co trang thai trong phien.
-#   - Kich ban DUONG TINH neu co >= 1 dong sinh canh bao level >= MIN_LEVEL
-#     voi rule.id nam trong dai ID cua ho do.
-#   - mal & duong tinh = TP ; mal & am tinh = FN ; benign & duong tinh = FP.
-#   - Luat im lang hoan toan: precision = 0 (quy uoc), recall = 0.
-#
-# Dung:
-#   replay.py --set dev.jsonl --ranges l1=100270-100279,l2=100280-100289 [--mode dev|grade|json]
-# ============================================================================
 import argparse, json, sys
 
 MIN_LEVEL = 10

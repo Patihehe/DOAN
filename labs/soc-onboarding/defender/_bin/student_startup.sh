@@ -1,13 +1,4 @@
 #!/bin/bash
-# Mo Wazuh dashboard trong Firefox tren tram defender.
-# LUU Y: file nay duoc SOURCE vao shell dang nhap cua terminal -> TUYET DOI khong goi 'exit'
-# (se tat terminal) va khong chay vong lap/sleep o foreground (se treo terminal). Vi vay toan bo
-# cong viec duoc bon vao MOT SUBSHELL NEN ( ... ) & -> terminal tra ve ngay, van tuong tac duoc.
-#
-# CHONG LOI "firefox khong len / cannot open display": Labtainers bind-mount socket X that cua host
-# vao /var/tmp/.X11-unix, roi LE RA tao symlink /tmp/.X11-unix/X<n>. Doi khi symlink nay khong co
-# -> firefox bao "cannot open display". Ta tu bao dam bang cach tao MOT FILE symlink ben trong thu
-# muc that (TUYET DOI khong bien ca /tmp/.X11-unix thanh symlink -> tranh loi doX11Link "same file").
 if ! id | grep -q 'uid=0'; then
   (
     export DISPLAY="${DISPLAY:-:0}"

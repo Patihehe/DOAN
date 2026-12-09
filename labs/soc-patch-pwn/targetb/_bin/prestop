@@ -1,6 +1,4 @@
 #!/bin/bash
-# prestop he B (Red): SV nop FLAG + XSSFLAG qua /submit.php -> B tu so voi bi mat cua chinh no.
-# B khong co shell -> SV khong the gia cac marker nay.
 trap "echo Timed out; exit" SIGTERM
 
 echo "PRESTOP_MARKER_B"

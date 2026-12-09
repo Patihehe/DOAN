@@ -1,12 +1,4 @@
 #!/bin/bash
-# ops-healthcheck (Bai 17) - NHIEU LANH dinh ky tren target (cron moi 3 phut, quyen root).
-# Muc dich: timeline khong "sach" mot cach gia tao + nen bao gia cho 3 luat lap lo hong.
-#  - Nhan vien go nham mat khau tu may noi bo khac (IP 172.20.0.6x - khong co container that,
-#    nen dong log duoc ghi qua logger voi tag sshd[...] -> Wazuh giai ma nhu sshd that).
-#  - deploy dung quyen sudo DA DUYET (that).
-#  - Quan tri vien dang nhap root bang key tu may chu quan tri DA DUYET (172.20.0.41/42).
-#  - Admin tao 1 tai khoan thuong (1 lan duy nhat).
-# KHONG dung IP ke tan cong (172.20.0.5) -> khong lam nhieu dap an timeline.
 P() { echo $((RANDOM % 50000 + 1200)); }
 PORT() { echo $((RANDOM % 28000 + 32768)); }
 ip_staff() { echo "172.20.0.$((60 + RANDOM % 9))"; }

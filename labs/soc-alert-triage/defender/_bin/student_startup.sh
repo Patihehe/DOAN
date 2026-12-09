@@ -1,6 +1,4 @@
 #!/bin/bash
-# Mo Wazuh dashboard trong Firefox tren tram defender (source vao shell dang nhap -> khong goi exit).
-# Chong loi X11 "cannot open display": tao FILE symlink /tmp/.X11-unix/X<n> khi thieu.
 if ! id | grep -q 'uid=0'; then
   (
     export DISPLAY="${DISPLAY:-:0}"

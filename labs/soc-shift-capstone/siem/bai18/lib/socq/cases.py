@@ -1,19 +1,4 @@
 #!/usr/bin/env python3
-# ============================================================================
-# cases.py - mau tinh huong hang doi (hop dong du lieu Bai 14, muc 4.4) - BAN TOI THIEU cho Bai 18.
-#
-# Hai buoc tach nhau (vi T0 cua ca chi biet SAU khi seed xong):
-#   plan(...)   luc seed: chon mau, sinh tham so, ghi ngu canh (ctx), CHOT dap an (V, P, E)
-#   render(...) luc phat: sinh ticket + su kien bang chung voi timestamp quanh gio phat thuc te
-#
-# Dap an theo SOP Bai 14:  V 1=TP 2=BTP 3=FP ;  P 1..4 (BTP/FP luon 4) ;  E so nguyen (muc 7 SOP).
-# Bai 18: TP cua hang doi thuong KHONG BAO GIO la P1 (moi P1 thuoc chuoi tan cong).
-#
-# Khac Bai 14 (co chu dich, de chay dung o MOI gio trong ngay):
-#   - T5/B4 dung luat "dang nhap tu dia chi moi" thay vi "ngoai gio"; can cu la LV / OC.
-#   - bo F3 (logrotate 00:00); them M1 = beacon cua agent hop le (moi gom su co voi C4).
-#   - ten nguoi dung sshd o data.dstuser (nhu Wazuh 4.14 that).
-# ============================================================================
 import random
 import string
 
@@ -23,7 +8,6 @@ PRIO = {("A", "Cao"): 1, ("A", "TB"): 1, ("A", "Thap"): 2,
         ("B", "Cao"): 1, ("B", "TB"): 2, ("B", "Thap"): 3,
         ("C", "Cao"): 3, ("C", "TB"): 3, ("C", "Thap"): 4}
 
-# luat "san xuat" cua cac ticket ghi thang vao indexer (khong trung dai luat cua SV 100330-100349)
 R = {
     "ssh_fail":   ("5760", 5, "sshd: authentication failed.", ["syslog", "sshd", "authentication_failed"]),
     "ssh_ok":     ("5715", 3, "sshd: authentication success.", ["syslog", "sshd", "authentication_success"]),
@@ -54,7 +38,6 @@ def _b32(rng, n):
     return "".join(rng.choice(string.ascii_lowercase + "234567") for _ in range(n))
 
 
-# =============================================================== PLAN (luc seed)
 def plan_T1(w, ctx, rng):
     host = w.pick_host(["TB", "Thap"], exclude=("web-shop",))
     victim = w.take_staff()
@@ -69,11 +52,11 @@ def plan_X1B1(w, ctx, rng):
     victim = w.take_staff()
     kind = rng.choice(["a", "b", "c"])
     t0 = ctx.t0
-    if kind == "a":       # CHG ket thuc >= 2h truoc canh bao
+    if kind == "a":
         ctx.change([host], "vuln_scan", t0 - 6 * 3600, t0 - 2.5 * 3600, ip=w.ip("scan-01"), actor="Security")
-    elif kind == "b":     # CHG ghi IP may quet KHAC
+    elif kind == "b":
         ctx.change([host], "vuln_scan", t0 - 3600, t0 + 4 * 3600, ip=w.ip("scan-02"), actor="Security")
-    else:                 # CHG da huy
+    else:
         ctx.change([host], "vuln_scan", t0 - 3600, t0 + 4 * 3600, ip=w.ip("scan-01"), status="cancelled", actor="Security")
     return {"pattern": "X1B1", "host": host, "src": w.ip("scan-01"), "victim": victim, "x1": kind,
             "users": [w.rng.choice(w.staff)["user"] for _ in range(rng.randint(15, 25))] + [victim["user"]],
@@ -102,7 +85,6 @@ def plan_B4(w, ctx, rng):
     host = w.pick_host(["TB", "Thap"], exclude=("web-shop",))
     st = w.take_staff()
     n = ctx.oncall(st, [host, "jump-01"], ctx.t0 - 3600, ctx.t0 + 8 * 3600)
-    # moi: cung nguoi, dung gio nhung KHONG gom may nay
     other = rng.choice([h for h in w.hosts_by_crit("TB") if h != host])
     ctx.oncall(st, [other], ctx.t0 + 9 * 3600, ctx.t0 + 17 * 3600)
     return {"pattern": "B4", "host": host, "user": st, "src": "10.250.%d.%d" % (rng.randint(1, 9), rng.randint(11, 249)),
@@ -156,7 +138,6 @@ def _home_ip(w, rng):
     return "%s.%d" % (w.subnet_ws, rng.randint(11, 249))
 
 
-# =============================================================== chon co cau hang doi
 def compose(rng, n=9, waves=(4, 3, 2)):
     """Chon n mau + chia dot. Rang buoc (kich ban 5.1 + chong suy luan cau truc cua Bai 14 muc 4.4)."""
     for _ in range(500):
@@ -172,9 +153,9 @@ def compose(rng, n=9, waves=(4, 3, 2)):
         fam = {}
         for p in pats:
             fam.setdefault(FAMILY[p], []).append(LABEL[p])
-        if not any(len(v) == 1 for v in fam.values()):                       # (a)
+        if not any(len(v) == 1 for v in fam.values()):
             continue
-        if not any(max(v.count(x) for x in set(v)) >= 2 for v in fam.values()):   # (b)
+        if not any(max(v.count(x) for x in set(v)) >= 2 for v in fam.values()):
             continue
         rng.shuffle(pats)
         out, i = [], 0
@@ -189,7 +170,6 @@ def compose(rng, n=9, waves=(4, 3, 2)):
     raise RuntimeError("khong dung duoc hang doi thoa rang buoc")
 
 
-# =============================================================== RENDER (luc phat)
 def render(plan, ts, w, rng):
     """-> (ticket_doc_khong_INC, [evidence_docs]). Moi bang chung co timestamp <= ts."""
     return RENDER[plan["pattern"]](plan, ts, w, rng)
@@ -224,7 +204,7 @@ def r_ssh(plan, ts, w, rng):
 def r_login(plan, ts, w, rng):
     host, u = plan["host"], plan["user"]["user"]
     ev = []
-    for d in range(1, 8):                     # baseline 7 ngay: chi tu 1 IP noi bo, gio hanh chinh
+    for d in range(1, 8):
         tt = ts - d * 86400 + rng.randint(-3 * 3600, 3 * 3600)
         line = "%s %s sshd[%d]: Accepted password for %s from %s port %d ssh2" % (
             docs.syslog_ts(tt), host, rng.randint(1000, 60000), u, plan["home"], rng.randint(30000, 60000))

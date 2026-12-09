@@ -1,21 +1,11 @@
 #!/usr/bin/env python3
-# ============================================================================
-# gen17.py - bo sinh kich ban log cho 3 luat lap lo hong cua Bai 17 (dinh dang JSONL cua replay.py).
-#   l1 = do mat khau rai cham (L1, dai 100270-100279)
-#   l2 = sudo toi chuong trinh thoat duoc shell (L2, dai 100280-100289)
-#   l3 = root dang nhap tu xa tu may khong duoc duyet (L3, dai 100290-100299)
-# Dung chung cho siem (tap kiem tra AN) va defender (tap phat trien). Hai noi tu random doc lap.
-#
-#   gen17.py --set dev|hidden --out FILE [--seed N]     sinh tap
-#   gen17.py --check FILE                                kiem bat bien (unit test)
-# ============================================================================
 import argparse, json, random, sys
 from datetime import datetime, timedelta
 
 HOST = "target"
-ADMIN_APPROVED = ["172.20.0.41", "172.20.0.42"]     # khop admin-hosts.csv (status=approved)
-ADMIN_RETIRED = ["172.20.0.49"]                     # khop admin-hosts.csv (status=retired)
-APPROVED_SUDO = [                                   # khop sudo-da-duyet.csv
+ADMIN_APPROVED = ["172.20.0.41", "172.20.0.42"]
+ADMIN_RETIRED = ["172.20.0.49"]
+APPROVED_SUDO = [
     ("deploy", "/usr/bin/systemctl restart nginx"),
     ("deploy", "/usr/bin/systemctl restart cron"),
     ("adminops", "/usr/bin/apt update"),
@@ -41,7 +31,6 @@ _BASE = [datetime(2026, 11, 20, 9, 0, 0)]
 
 
 def ts(t):
-    # dinh dang syslog: "Nov  5 09:00:01" (ngay can le 2 ky tu)
     return "%s %2d %s" % (t.strftime("%b"), t.day, t.strftime("%H:%M:%S"))
 
 
@@ -100,7 +89,6 @@ def start():
     return _BASE[0]
 
 
-# ------------------------------------------------------------------ L1
 def l1_mal(variant):
     t, ip = start(), (ip_internal() if R.random() < 0.6 else ip_external())
     if variant == "fast":
@@ -120,35 +108,34 @@ def l1_mal(variant):
 def l1_benign(variant):
     t = start()
     lines = []
-    if variant == "typo":                       # 1 nguoi go nham 1-4 lan roi vao duoc
+    if variant == "typo":
         u, ip = emp(), ip_internal()
         for _ in range(R.randint(1, 4)):
             lines.append(l_fail(t, u, ip)); t += timedelta(seconds=R.randint(3, 20))
         lines.append(l_ok_pw(t, u, ip))
-    elif variant == "jumphost":                 # may chu nhay dung chung: <=3 user go nham roi rac
+    elif variant == "jumphost":
         ip = ip_internal()
         for u in emps(R.randint(2, 3)):
             lines.append(l_fail(t, u, ip)); t += timedelta(seconds=R.randint(5, 30))
             lines.append(l_ok_pw(t, u, ip)); t += timedelta(seconds=R.randint(60, 180))
         for u in emps(R.randint(2, 4)):
             lines.append(l_ok_pw(t, u, ip)); t += timedelta(seconds=R.randint(20, 90))
-    elif variant == "distributed":              # nhieu nguoi go nham, MOI NGUOI 1 IP khac nhau
+    elif variant == "distributed":
         for u in emps(R.randint(6, 9)):
             ip = ip_internal()
             lines.append(l_fail(t, u, ip)); t += timedelta(seconds=R.randint(10, 60))
             lines.append(l_ok_pw(t, u, ip)); t += timedelta(seconds=R.randint(5, 30))
-    elif variant == "stale":                    # tac vu tu dong dung mat khau CU: 1 user, 6-8 lan, cung IP
+    elif variant == "stale":
         u, ip = R.choice(["svc-backup", "svc-report", "svc-monitor"]), ip_internal()
         for _ in range(R.randint(6, 8)):
             lines.append(l_fail(t, u, ip)); t += timedelta(seconds=R.randint(50, 90))
-    else:                                       # "repeat": 1 user quen mat khau, thu 5-7 lan, khong vao duoc
+    else:
         u, ip = emp(), ip_internal()
         for _ in range(R.randint(5, 7)):
             lines.append(l_fail(t, u, ip)); t += timedelta(seconds=R.randint(20, 90))
     return lines, 600
 
 
-# ------------------------------------------------------------------ L2
 def l2_mal(prog, user):
     t = start()
     lines = []
@@ -174,7 +161,6 @@ def l2_benign(variant):
     return [l_sudo(t, "adminops", R.choice(["/usr/bin/apt update", "/usr/bin/tail -n 200 /var/log/syslog"]))], 120
 
 
-# ------------------------------------------------------------------ L3
 def l3_mal(variant):
     t = start()
     if variant == "internal-key":
@@ -184,7 +170,7 @@ def l3_mal(variant):
     if variant == "password":
         ip = ip_internal()
         return [l_fail(t, "root", ip), l_ok_pw(t + timedelta(seconds=7), "root", ip)], 120
-    return [l_ok_key(t, "root", R.choice(ADMIN_RETIRED))], 120          # "retired-admin"
+    return [l_ok_key(t, "root", R.choice(ADMIN_RETIRED))], 120
 
 
 def l3_benign(variant):
@@ -197,10 +183,9 @@ def l3_benign(variant):
         return [l_ok_key(t, "deploy", R.choice(ADMIN_APPROVED + [ip_internal()]))], 120
     if variant == "root-fail":
         return [l_fail(t, "root", ip_external())], 120
-    return [l_ok_pw(t, emp(), ip_internal())], 120                      # "user-pw"
+    return [l_ok_pw(t, emp(), ip_internal())], 120
 
 
-# ------------------------------------------------------------------ lap tap
 def build(kind):
     out = []
 
@@ -210,16 +195,13 @@ def build(kind):
             1 for s in out if s["family"] == fam and s["label"] == label)),
             "family": fam, "label": label, "variant": variant, "window_s": w, "lines": lines})
 
-    # L1
     mal1 = ["slow", "success", "slow"] + (["fast"] if kind == "hidden" else [])
     for v in mal1:
         add("l1", "mal", v, l1_mal(v))
-    # lanh: moi bien the bay 1 kieu luat sai (dem lan that bai thay vi dem TAI KHOAN; khong gom theo IP)
     ben1 = ["typo", "stale", "jumphost", "distributed", "distributed", "repeat"]
     for v in ben1:
         add("l1", "benign", v, l1_benign(v))
 
-    # L2: tap an co them chuong trinh chua gap trong tap phat trien (~1/3 bien the moi)
     if kind == "dev":
         mal2 = [("/usr/bin/awk", emp()), ("/usr/bin/vim", emp()), (R.choice(["/usr/bin/nano", "/usr/bin/vim"]), "deploy")]
     else:
@@ -231,7 +213,6 @@ def build(kind):
     for v in ["approved", "approved", "list", "deploy-approved-repeat", "admin", "approved"]:
         add("l2", "benign", v, l2_benign(v))
 
-    # L3
     mal3 = ["internal-key", "retired-admin", "password"] + (["external-key"] if kind == "hidden" else [])
     for v in mal3:
         add("l3", "mal", v, l3_mal(v))
@@ -240,7 +221,6 @@ def build(kind):
     return out
 
 
-# ------------------------------------------------------------------ bat bien
 def _parse(line):
     """Tra ve (kind, user, ip) cho dong sshd; None neu khong phai."""
     import re

@@ -1,6 +1,3 @@
-#
-# Labtainer Dockerfile - target (May nan nhan bi DNS Tunneling / Data Exfiltration)
-#
 ARG registry
 FROM $registry/labtainer.network.ssh
 
@@ -15,15 +12,12 @@ LABEL version=$version
 ENV APT_SOURCE $apt_source
 RUN /usr/bin/apt-source.sh
 
-# Cho phep sudoers chay tat ca lenh quan tri va kiem tra cho prestop
 RUN echo '%sudo ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/labtainer-dnsexfil \
     && chmod 440 /etc/sudoers.d/labtainer-dnsexfil
 
-# Cai dat dnsutils (dig/nslookup), dnsmasq, cron, openssl, base64
 RUN apt-get update && apt-get install -y --no-install-recommends \
     dnsutils cron openssl coreutils procps || true
 
-# --- Wazuh agent (bake luc build, tro ve manager 172.20.0.20) ---
 RUN apt-get update && apt-get install -y --no-install-recommends apt-transport-https ca-certificates curl gnupg
 RUN curl -s https://packages.wazuh.com/key/GPG-KEY-WAZUH | gpg --no-default-keyring --keyring gnupg-ring:/usr/share/keyrings/wazuh.gpg --import \
     && chmod 644 /usr/share/keyrings/wazuh.gpg

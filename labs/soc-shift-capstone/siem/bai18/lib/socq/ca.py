@@ -1,9 +1,4 @@
 #!/usr/bin/env python3
-# ============================================================================
-# ca.py - dung TOAN BO mot ca truc tu 1 seed (tai lap duoc): the gioi, ngu canh, hang doi, chuoi, lich, dap an.
-# siem chi luu SEED (/root/.bai18/seed) va T0; moi tien trinh (seed18, lich-ca, grade18) goi build(seed, t_ref).
-#   t_ref = moc thoi gian neo ngu canh (CHG/LV/OC) - lay = gio seed lan dau, LUU lai de build lai y het.
-# ============================================================================
 import random
 
 from . import cases, chain, ctx as ctxmod, shift, world as worldmod

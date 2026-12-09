@@ -1,17 +1,4 @@
 #!/usr/bin/env python3
-# ============================================================================
-# kiem-thu-luat - kiem cu phap, nap luat + CDB list cua nguoi hoc len Wazuh, khoi dong lai
-# manager, roi phat lai TAP PHAT TRIEN va in TP/FP/FN, precision, recall tung ho.
-# Ha tang DUNG CHUNG (Bai 16, 17, 18). Cau hinh rieng tung bai: /etc/soc-tools/lab.json
-#   {
-#     "rules_file": "luat/local_rules.xml",        (tuong doi voi HOME nguoi hoc)
-#     "lists_dir":  "luat/lists",
-#     "lists":      ["gtfo-shell", "sudo-approved", "admin-hosts"],
-#     "dev_set":    "dev/dev.jsonl",               (hoac "dev_sets": [..] - Bai 18: chi file DA co moi phat lai)
-#     "ranges":     "l1=100270-100279,l2=100280-100289,l3=100290-100299"
-#   }
-# An toan: luat loi -> KHOI PHUC ban dang chay truoc do, manager khong bi sap.
-# ============================================================================
 import hashlib, json, os, pwd, sys, time
 import xml.etree.ElementTree as ET
 
@@ -57,7 +44,6 @@ STATIC_FIELDS = {
     "protocol": "Dung <protocol>.",
     "action": "Dung <action>.",
 }
-# Luat nen level 0 (Wazuh KHONG dem tan suat tren luat level 0 - spike Bai 18)
 LEVEL0_BASES = {"4100", "31100", "12100", "5700", "5500", "530"}
 
 
@@ -71,7 +57,6 @@ def check_rules_xml(text, ranges):
     allowed = list(ranges.values())
     if not list(root.iter("rule")):
         return ["Chua co luat nao trong file (Wazuh tu choi <group> rong)"]
-    # Loi da gap tren Wazuh 4.14 that (API bao chung chung "1113 XML syntax error"):
     for el in root.iter():
         if el.tag in BAD_TAGS:
             errs.append("The <%s> KHONG hop le trong luat Wazuh: %s" % (el.tag, BAD_TAGS[el.tag]))
@@ -125,8 +110,6 @@ def main():
     if hard:
         die("sua cac loi tren roi chay lai (CHUA nap gi len Wazuh).")
 
-    # Quy uoc phat lai: luat tan suat phai co timeframe >= window_s cua kich ban trong ho do
-    # (bo phat lai gui ca cua so gan nhu cung luc nen tap kiem tra KHONG do duoc dieu nay).
     try:
         wins = {}
         for sc in dev:
@@ -140,7 +123,7 @@ def main():
                 if lo <= int(rid) <= hi and int(tf) < wins.get(fam, 0):
                     print("   - CANH BAO: luat %s (ho %s) timeframe=%s < cua so kich ban %ss -> luat se bo lo "
                           "hanh vi keo dai trong thuc te (va bi tru o cham diem)." % (rid, fam, tf, wins[fam]))
-    except Exception:  # noqa: BLE001
+    except Exception:
         pass
 
     lists = {}
@@ -175,7 +158,6 @@ def main():
             except WazuhError:
                 pass
         die("Wazuh tu choi file: %s" % e)
-    # doc lai de chac file tren siem DUNG la file vua gui
     try:
         now = api.get_rule_file("local_rules.xml")
     except WazuhError:
@@ -186,7 +168,6 @@ def main():
     try:
         ok, msg = api.validate()
     except WazuhError as e:
-        # khong kiem duoc -> KHONG de luat chua kiem tren dia (lan restart sau se nap no)
         if backup_rules is not None:
             try:
                 api.put_rule_file("local_rules.xml", backup_rules)

@@ -1,7 +1,4 @@
 #!/bin/bash
-# targetb (he B - NoteBox "production", MariaDB), quyen 'ubuntu'. $1 = mat khau sudo.
-# Giong he A (cung ma nguon, cung lo hong) nhung CHUA VA + co FLAG/XSSFLAG that + /submit.php.
-# admin dung MAT KHAU YEU (co trong wordlist) -> crack duoc. Chi HTTP (khong SSH).
 PW="$1"
 S(){ echo "$PW" | sudo -S "$@"; }
 mkdir -p /tmp/nb
@@ -163,11 +160,9 @@ S mkdir -p /var/www/html
 S cp /tmp/nb/config.php /tmp/nb/index.php /tmp/nb/register.php /tmp/nb/login.php /tmp/nb/dashboard.php /tmp/nb/note.php /tmp/nb/search.php /tmp/nb/admin.php /tmp/nb/logout.php /tmp/nb/submit.php /var/www/html/
 S rm -f /var/www/html/index.html 2>/dev/null
 
-# FLAG that + XSSFLAG that (ca nhan hoa), luu FILE (SQLi khong doc duoc file)
 S mkdir -p /var/lib/notebox
 S bash -c 'echo "FLAG-FLAGVAL" > /var/lib/notebox/flag.txt; echo "XSSFLAG-XSSVAL" > /var/lib/notebox/xssflag.txt; chmod 644 /var/lib/notebox/*.txt; chown -R www-data:www-data /var/lib/notebox'
 
-# MariaDB: admin MAT KHAU YEU (letmein99 - co trong wordlist); seed idempotent, cho root ket noi roi seed
 cat > /tmp/seed.sql <<'SQL'
 CREATE DATABASE IF NOT EXISTS notebox;
 GRANT ALL PRIVILEGES ON notebox.* TO 'nbuser'@'localhost' IDENTIFIED BY 'nbpass';

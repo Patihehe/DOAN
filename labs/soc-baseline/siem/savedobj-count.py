@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-# Chay boi root (qua sudo tu prestop). Dem so visualization/dashboard SV da luu voi TIEU DE
-# bat dau bang "bai3" -> cham Phan B (can >= 2).
 import json, os, subprocess
 
 CERTS = "/etc/wazuh-indexer/certs"

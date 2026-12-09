@@ -1,6 +1,3 @@
-#
-# Labtainer Dockerfile - attacker (Rogue DNS C2 Server nhan du lieu Base64)
-#
 ARG registry
 FROM $registry/labtainer.network
 
@@ -15,7 +12,6 @@ LABEL version=$version
 ENV APT_SOURCE $apt_source
 RUN /usr/bin/apt-source.sh
 
-# Cai dat dnsmasq va python3 de lang nghe truy van DNS port 53 tu target
 RUN apt-get update && apt-get install -y --no-install-recommends dnsmasq python3 \
     && rm -rf /var/lib/apt/lists/*
 

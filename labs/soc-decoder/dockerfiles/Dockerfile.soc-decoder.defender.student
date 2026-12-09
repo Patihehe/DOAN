@@ -1,6 +1,3 @@
-#
-# Labtainer Dockerfile - defender (tram analyst, Firefox GUI + SSH client)
-#
 ARG registry
 FROM $registry/labtainer.firefox3
 

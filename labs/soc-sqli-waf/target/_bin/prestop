@@ -1,6 +1,4 @@
 #!/bin/bash
-# Chup trang thai target luc checkwork/stoplab -> prestop.stdout (dung cham diem).
-# Tu-test WAF: ban 1 request SQLi + 1 request thuong vao localhost, ghi HTTP code.
 trap "echo Timed out; exit" SIGTERM
 
 echo "PRESTOP_MARKER"

@@ -1,9 +1,4 @@
 #!/usr/bin/env python3
-# ============================================================================
-# test_socq.py - kiem bat bien cua thu vien socq tren nhieu seed (chay truoc moi commit):
-#   python3 -m socq.test_socq [so_seed]        (dung tu thu muc labs/_shared)
-# Moi bat bien gan voi mot dong cua kich ban Bai 18 (muc 5.1, 9.2) hoac SOP Bai 14.
-# ============================================================================
 import datetime
 import json
 import re
@@ -52,7 +47,6 @@ def check(seed):
     errs = []
     E = lambda m: errs.append("seed %d: %s" % (seed, m))
     q = [e for e in ev if e["kind"] == "ticket" and e["id"].startswith("Q")]
-    # ---- hang doi
     if len(q) != 9:
         E("hang doi co %d ticket" % len(q))
     waves = [[e for e in q if lo <= e["at"] <= hi] for lo, hi in [(0, 0), (25 * 60, 40 * 60), (55 * 60, 70 * 60)]]
@@ -72,7 +66,6 @@ def check(seed):
         E("thieu M1 (moi gom su co)")
     if sum(1 for p in pats if cases.LABEL[p] == 2) < 2 or sum(1 for p in pats if cases.LABEL[p] == 3) < 2:
         E("it hon 2 BTP hoac 2 FP")
-    # ---- chuoi
     for k in ("C1", "C2", "C4", "C6"):
         a = ans[s["inc"][k]]
         if (a["V"], a["P"]) != (1, 1):
@@ -98,7 +91,6 @@ def check(seed):
     bl = [e for e in ev if e.get("backlog")]
     if len(bl) != 1 or int(bl[0]["inc"][4:]) >= min(nums):
         E("ticket ton ca chieu sai")
-    # ---- render + ngu canh khop du (SOP muc 4)
     for e in ev:
         if e["kind"] != "ticket":
             continue
@@ -119,7 +111,6 @@ def check(seed):
                 E("%s TP nhung co ngu canh khop du %s" % (e["inc"], m))
             if a["V"] in (2, 3) and m != [a["E"]]:
                 E("%s %s: ngu canh khop %s != E %s" % (e["inc"], p["pattern"], m, a["E"]))
-    # ---- dong log that
     rng = ca.event_rng(seed, "live")
     for l in chain.lines_webshell_cmd(t_ref, w, rng) + chain.lines_web_noise(t_ref, w, rng, 30):
         if not RE_WEB.match(l):
@@ -138,7 +129,6 @@ def check(seed):
     chg = [r for r in bk if r["kind"] == "deploy" and r["status"] == "approved" and set(r["host"]) == set(w.backup_hosts)]
     if len(chg) != 1 or str(w.backup_port) not in chg[0]["description"]:
         E("CHG trien khai agent sao luu sai")
-    # ---- tap R-A / R-B: nhan khop voi "giai mau" mo phong (oracle) - luat mau spike S-B
     ra_re = re.compile(r'"GET (%s[^?" ]*\.(?:php|phtml|phar)\?\S*) ' % re.escape(w.upload_dir))
     for hidden in (False, True):
         fam = families.build(w, seed, hidden)
@@ -152,7 +142,7 @@ def check(seed):
                 src = re.search(r"SRC=(\S+)", l).group(1)
                 port = int(re.search(r"DPT=(\d+)", l).group(1))
                 if w.ip2host.get(src) in w.backup_hosts and port == w.backup_port:
-                    continue                                  # ngoai le co can cu: may CHG + cong CHG
+                    continue
                 dst.add(re.search(r"DST=(\S+)", l).group(1))
             hit = len(dst) >= 8
             if hit != (sc["label"] == "mal"):
@@ -172,7 +162,7 @@ def main():
     for seed in range(1, n + 1):
         try:
             errs += check(seed)
-        except Exception as ex:  # noqa: BLE001
+        except Exception as ex:
             import traceback
             errs.append("seed %d: LOI %r\n%s" % (seed, ex, traceback.format_exc()[-600:]))
     for e in errs[:40]:

@@ -1,12 +1,4 @@
 #!/usr/bin/env python3
-# ============================================================================
-# docs.py - dung document "giong canh bao Wazuh" de ghi THANG vao indexer.
-#
-# Quy uoc toan lab (khop voi su kien di qua analysisd bang <localfile> - spike S-A):
-#   - moi may gui log ve siem qua syslog tap trung -> agent luon la 000/siem
-#   - MAY cua su kien = predecoder.hostname   (SOP ghi ro cho SV)
-#   - truong ten nguoi dung cua sshd nam o data.dstuser (nhu Wazuh 4.14 that, Lab 17)
-# ============================================================================
 import datetime
 import itertools
 import time
@@ -82,7 +74,6 @@ def ticket(doc, inc):
     return doc
 
 
-# ---------------------------------------------------------------- dong log THO (di qua analysisd)
 def line_web(ts, host, srcip, method, url, status, size, agent="Mozilla/5.0"):
     """nginx access log qua syslog -> decoder web-accesslog, luat nen 31100 (spike S-A)."""
     d = time.strftime("%d/%b/%Y:%H:%M:%S %z", time.localtime(ts))

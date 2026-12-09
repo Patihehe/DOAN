@@ -1,18 +1,4 @@
 #!/usr/bin/env python3
-# ============================================================================
-# score-bai18.py - DIEM TONG 100 cua Bai 18 (kich ban muc 9.2) + 3 cong (9.1) + so lieu do an.
-# Chay NGOAI lab (may giang vien), doc thang prestop.stdout cua siem + defender:
-#   python3 score-bai18.py <thu muc / file .lab / file .zip / 2 file prestop>...  [--csv out.csv] [-v]
-#   - thu muc: moi file *.lab (hoac *.zip) ben trong = 1 sinh vien (thu muc labtainer_xfer/... cua gradelab)
-#   - 2 file text: 1 sinh vien (file nao co SIEM18_MARKER / DEFENDER18_MARKER tu nhan ra)
-# Khong phu thuoc Labtainers: chi can python3. Doc ban prestop MOI NHAT co marker cua moi container.
-# Quy uoc (lo trinh P5, chot voi nhom):
-#   - ticket khong co dong -> MTTA = 90' khi tinh trung vi; V/P/E = sai
-#   - nhieu dong cung ticket -> V/P/E lay dong CUOI truoc dong bang, MTTA lay dong DAU (watcher)
-#   - R-A "trien khai" = lan nap thanh cong dau tien co luat canh bao dai R-A (siem: RA_DEPLOY_REL)
-#   - siem tat giua ca (LIVE_GAP: khong do duoc bao) -> khoanh vung R-B tinh theo lan sua R-B dau tien
-#     (RB_FIX_REL) va C5 tinh theo recall R-B tap an; ghi chu LIVE_GAP trong cot ghi_chu
-# ============================================================================
 import csv, io, os, re, statistics, sys, zipfile
 
 KV = re.compile(r"\b([A-Z][A-Z0-9_]*)=(\S*)")
@@ -23,14 +9,13 @@ def parse(text):
     kv, flags = {}, set()
     for ln in text.splitlines():
         for k, v in KV.findall(ln):
-            kv.setdefault(k, v)                     # lan dau xuat hien (giong GROUP REGEX cua Labtainers)
+            kv.setdefault(k, v)
         m = FLAG.match(ln)
         if m:
             flags.add(m.group(1))
     return kv, flags
 
 
-# ------------------------------------------------------------------ doc bai nop
 def _texts_from_zip(zf, depth=0):
     for n in zf.namelist():
         if n.endswith("/"):
@@ -77,7 +62,6 @@ def collect(paths):
     return {s: {r: v[1] for r, v in d.items()} for s, d in subs.items()}
 
 
-# ------------------------------------------------------------------ cham
 def step(minutes, full, half, lim_full, lim_half):
     if minutes is None:
         return 0.0
@@ -106,7 +90,6 @@ def score(siem_txt, def_txt):
         note.append("defender: phieu chua dong bang")
     scale = float(a.get("SCALE") or 1.0)
     n = num(g, "GT_N") or 0
-    # ---- hang doi
     ok_v = ok_e = ok_p = n_tp = 0
     p1_mtta, normal_mtta, p1_all_ok, p1_tp = [], [], True, 0
     for k in range(1, n + 1):
@@ -131,7 +114,6 @@ def score(siem_txt, def_txt):
     r["verdict"] = 15.0 * ok_v / n if n else 0
     r["bang_chung"] = 10.0 * ok_e / n if n else 0
     r["uu_tien_tp"] = 5.0 * ok_p / n_tp if n_tp else 0
-    # ---- SC1
     gt_tk, ans_tk = nset(g.get("GT_SC_TICKETS")), nset(a.get("ANS_SC_TICKETS"))
     diff = len(gt_tk ^ ans_tk)
     sc = 3.0 if gt_tk and diff == 0 else 1.0 if gt_tk and diff == 1 else 0.0
@@ -147,7 +129,6 @@ def score(siem_txt, def_txt):
           num(a, "LT_IOC_C2") == num(g, "GT_SC_IOC_C2"),
           nset(a.get("LT_DE_XUAT")) == nset(g.get("GT_SC_DE_XUAT")) != set()]
     r["leo_thang"] = 5.0 * sum(1 for x in lt if x) / 7
-    # ---- thoi gian
     r["mtta_p1"] = sum(step(m, 3.0, 1.5, 10, 15) for m in p1_mtta)
     med = statistics.median(normal_mtta) if normal_mtta else 90.0
     r["mtta_thuong"] = max(0.0, min(8.0, 8.0 * (15 - med) / 10))
@@ -159,10 +140,9 @@ def score(siem_txt, def_txt):
     else:
         r["rb_khoanh_vung"] = step(num(g, "RB_CONTAIN_MIN"), 5.0, 2.0, 20, 30)
     if "RB_NOT_BLIND" not in gf:
-        r["rb_khoanh_vung"] = 0.0          # "dap" bao bang cach lam mu luat khong phai khoanh vung
-    # ---- chat luong luat (tap an)
+        r["rb_khoanh_vung"] = 0.0
     valid = g.get("RULES_VALID") == "Y"
-    pr = lambda f: ((num(g, f + "_P100") or 0) + (num(g, f + "_R100") or 0)) / 200.0 if valid else 0.0  # noqa: E731
+    pr = lambda f: ((num(g, f + "_P100") or 0) + (num(g, f + "_R100") or 0)) / 200.0 if valid else 0.0
     r["ra_tap_an"] = 15.0 * pr("RA")
     r["rb_tap_an"] = 10.0 * pr("RB")
     if "C5_SEEN" in gf:
@@ -178,7 +158,6 @@ def score(siem_txt, def_txt):
     out = {k: round(v, 2) for k, v in r.items()}
     out.update({"tong": round(total, 1), **{k: "Y" if v else "N" for k, v in gates.items()}})
     out["dat"] = "Y" if all(gates.values()) and total >= 60 else "N"
-    # so lieu do an + phu
     out["TRIAGE_TIME_MEDIAN"] = round(med, 1)
     out["VERDICT_ACCURACY"] = round(ok_v / n, 3) if n else 0
     out["ATTACKS_DETECTED"] = "%d/%d" % (p1_tp + ("C5_SEEN" in gf), len(p1_mtta) + 1)

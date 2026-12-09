@@ -1,20 +1,9 @@
 #!/usr/bin/env python3
-# ============================================================================
-# seed17.py - khoi tao siem cho Bai 17. Chay BOI SYSTEMD (seed-bai17.service) luc boot, quyen root.
-# (Tren anh chung soc-wazuh, hook fixlocal/parameter cua Labtainers BI BO QUA -> moi viec o day.)
-#
-#   1) Cai bo luat "nguyen trang" bo sung: luat san xuat 100300, decoder con sudo.program,
-#      khai bao 3 CDB list (rong) trong ossec.conf -> restart manager.
-#   2) Tao user API 'soc-tool' (cong cu kiem-thu-luat / thu-dong tren defender dung).
-#   3) Sinh TAP KIEM TRA AN (self-random) -> /root/.bai17/hidden.jsonl, kiem bat bien.
-#   4) Tu kiem decoder (logtest 1 dong sudo) -> DECODER_OK / DECODER_FAIL.
-#   5) Ghi marker /root/.bai17/seeded (prestop doc). Chay lai: bo qua neu da co marker.
-# ============================================================================
 import glob, json, os, re, shutil, subprocess, sys, time
 
 HERE = "/home/ubuntu/bai17"
 sys.path.insert(0, os.path.join(HERE, "lib"))
-from wzapi import Wazuh, WazuhError  # noqa: E402
+from wzapi import Wazuh, WazuhError
 
 ST = "/root/.bai17"
 MARK = os.path.join(ST, "seeded")
@@ -68,7 +57,7 @@ def override_sudo_decoder():
 def install_ruleset():
     shutil.copy(os.path.join(HERE, "bai17_prod_rules.xml"), OSSEC + "/etc/rules/bai17_prod_rules.xml")
     if os.path.exists(OSSEC + "/etc/decoders/bai17_decoders.xml"):
-        os.remove(OSSEC + "/etc/decoders/bai17_decoders.xml")   # ban cu (decoder anh em) khong chay
+        os.remove(OSSEC + "/etc/decoders/bai17_decoders.xml")
     dec_ok = override_sudo_decoder()
     for n in LISTS:
         p = OSSEC + "/etc/lists/" + n
@@ -88,8 +77,6 @@ def install_ruleset():
     t = sh(OSSEC + "/bin/wazuh-analysisd -t")
     log("kiem tra cau hinh analysisd rc=%s %s" % (t.returncode, (t.stdout + t.stderr).strip()[-300:]))
     if t.returncode != 0:
-        # cau hinh hong -> go phan minh them, khong de manager chet
-        # go ban sua decoder + decoder_exclude -> quay ve decoder goc
         if os.path.exists(OSSEC + "/etc/decoders/" + SUDO_DEC):
             os.remove(OSSEC + "/etc/decoders/" + SUDO_DEC)
         c = open(OSSEC + "/etc/ossec.conf").read()
@@ -155,8 +142,6 @@ def create_tool_user(api):
         uid = r["data"]["affected_items"][0]["id"]
     else:
         api._req("PUT", "/security/users/%s" % uid, body={"password": TOOL_PASS})
-    # vai tro administrator (id 1): du quyen ruleset + logtest + restart. Tap kiem tra an nam o
-    # he thong file siem (khong qua API) nen khong lo qua tai khoan nay.
     try:
         api._req("POST", "/security/users/%s/roles" % uid, params={"role_ids": "1"})
     except WazuhError as e:
@@ -183,7 +168,6 @@ def main():
     log("bat dau seed")
     u, pw = wui_creds()
     log("tai khoan dashboard: %s" % (u or "KHONG TIM THAY wazuh.yml"))
-    # cho manager khoi dong xong lan dau truoc khi sua cau hinh (tranh restart chong len luc boot)
     if u and wait_api(u, pw, tries=60) is None:
         log("API chua len sau 5 phut tu luc boot")
     install_ruleset()
@@ -199,7 +183,6 @@ def main():
     r = sh("python3 %s/gen17.py --set hidden --out %s && python3 %s/gen17.py --check %s" % (HERE, hid, HERE, hid))
     log("sinh tap an: rc=%s %s" % (r.returncode, (r.stdout + r.stderr).strip()[:300]))
 
-    # ngay sau restart, logtest hay tra 500 "Timeout executing API request" (analysisd chua nap xong)
     dec_ok = False
     for i in range(8):
         try:

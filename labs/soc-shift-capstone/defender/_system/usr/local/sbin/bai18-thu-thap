@@ -1,10 +1,4 @@
 #!/usr/bin/env python3
-# ============================================================================
-# bai18-thu-thap (root; prestop goi 'sudo -n'). In cau tra loi cua SV theo THU TU PHAT (k = 1..n),
-# CUNG thu tu ma siem in dap an (GT_*_k) -> goals.config so tung cap (matchany + result._gt_*).
-# Phieu: doc ban DONG BANG neu da het ca (SHIFT_FROZEN), neu chua thi ban dang sua (SHIFT_RUNNING).
-# KHONG in dap an (defender khong co dap an).
-# ============================================================================
 import json, os, pwd, re, urllib.request, zlib
 
 HOME = os.environ.get("BAI18_HOME") or pwd.getpwnam("ubuntu").pw_dir
@@ -31,8 +25,6 @@ def kv(text):
     return out
 
 
-# Moi truong so ma goals.config doc PHAI luon co mat: Labtainers bao loi grader neu result thieu.
-# Bo trong -> NA (khong bao gio trung dap an; siem giua ca dung 999999).
 NA = 999998
 NSLOT = 13
 
@@ -55,10 +47,9 @@ def main():
     print("SHIFT_FROZEN" if os.path.isdir(FROZEN) else "SHIFT_RUNNING")
     try:
         sh = json.loads(urllib.request.urlopen(os.environ.get("BAI18_SIEM", "http://172.20.0.20:8088") + "/shift.json", timeout=4).read())
-    except Exception:  # noqa: BLE001
+    except Exception:
         sh = {}
     print("T0_DEF=%s" % sh.get("t0"))
-    # cau tra loi: dong CUOI cung cho moi INC (ghi de)
     ans = {}
     for ln in read("triage.txt").splitlines():
         m = RE_INC.match(ln)
@@ -78,14 +69,13 @@ def main():
         n = inc[4:]
         a = ans.get(n)
         line = "INC_%d=%s" % (k, n)
-        a = a or (NA, NA, NA)            # chua co dong -> gia tri giu cho (Labtainers loi neu result thieu)
+        a = a or (NA, NA, NA)
         line += " ANS_V_%d=%s ANS_P_%d=%s ANS_E_%d=%s" % (k, a[0], k, a[1], k, a[2])
         if n in first:
-            # MTTA (giay) do TREN defender: lan dau ghi dong - luc ticket phat (shift.json); SOP: P1 <= 10'
             lat = first[n] - ts
             line += " FIRST_%d=%d LAT_%d=%d LATOK_%d=%d" % (k, first[n], k, lat, k, 1 if lat <= 600 * scale else 0)
         print(line)
-    for k in range(len(tickets) + 1, NSLOT + 1):          # slot chua phat (giua ca) - giu cho
+    for k in range(len(tickets) + 1, NSLOT + 1):
         print("INC_%d=%d ANS_V_%d=%d ANS_P_%d=%d ANS_E_%d=%d" % (k, NA, k, NA, k, NA, k, NA))
     print("ANS_N=%d" % len(tickets))
     print("SCALE=%s" % scale)
@@ -100,7 +90,7 @@ def main():
         v = lt.get(k, "")
         if k in ("ASSET_LEVEL", "STAGE", "IOC_C2", "LIEN_QUAN", "TICKET"):
             v = (re.findall(r"\d+", v) or [NA])[0]
-        elif k == "MITRE":                       # T1505.003 -> 1505 (chi ky thuat cha)
+        elif k == "MITRE":
             v = ",".join(sorted(set(re.findall(r"(\d+)(?:\.\d+)?", v)), key=int))
         elif k == "DE_XUAT":
             v = nums(v)
@@ -121,7 +111,6 @@ def main():
         pass
     for f, ts in sorted(edits.items()):
         print("EDITS_%s=%d FIRST_EDIT_%s=%d" % (re.sub(r"\W", "_", f), len(ts), re.sub(r"\W", "_", f), min(ts)))
-    # ban giao viet SAU ca -> doc ban dang co trong HOME (khong dong bang)
     p = os.path.join(HOME, "ban-giao.txt")
     bg = kv(open(p, encoding="utf-8", errors="replace").read()) if os.path.isfile(p) else {}
     filled = sum(1 for v in bg.values() if v)

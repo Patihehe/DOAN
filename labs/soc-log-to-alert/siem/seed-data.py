@@ -1,21 +1,4 @@
 #!/usr/bin/env python3
-# ============================================================================
-# seed-data.py  (Bai 2 - Tu log -> alert)  -- chay BOI SYSTEMD tren siem luc boot.
-# Nap alert co day du giai phau (full_log that + decoder.name + rule.id/level/groups) de nguoi hoc
-# MO XE 1 alert va hieu pipeline: log tho -> pre-decoder -> decoder -> rule -> alert.
-# Self-random moi container -> moi sinh vien du lieu khac nhau (chong chep bai), KHONG can parameter.config.
-# Ghi DAP AN chuan vao /root/.lta_answers; siem:prestop phat ra cho grader so khop.
-#
-# 8 dap an (huong "giai phau & noi ghep alert"):
-#   C1 = rule.id cua alert NGHIEM TRONG NHAT (level cao nhat = nhom attack) = RULE_ATTACK
-#   C2 = rule.level cua alert do                                            = LEVEL_ATTACK
-#   C3 = rule.id SSH THAT BAI (cung decoder sshd, khac luat voi thanh cong) = RULE_SSHFAIL
-#   C4 = rule.id SSH THANH CONG                                             = RULE_SSHOK
-#   C5 = ma HTTP trong full_log web tach vao field nao (trac nghiem 1-4)    = 2 (data.id)
-#   C6 = rule.id cua alert web                                              = RULE_WEB
-#   C7 = buoc gan level & ten luat la thu may (pre-decoder=1,decoder=2,rule=3) = 3 [khai niem]
-#   C8 = rule.level toi da cua Wazuh                                        = 15 [khai niem]
-# ============================================================================
 import json, os, random, subprocess, sys, time
 from datetime import datetime, timedelta
 
@@ -34,9 +17,8 @@ FAILCOUNT = random.randint(120, 350)
 SUCCESS   = random.randint(5, 9)
 C404 = random.randint(25, 95); C403 = random.randint(12, 70); C200 = random.randint(150, 260)
 ATTACK = random.randint(3, 14)
-LEVEL_ATTACK = random.randint(10, 14)   # < 15 de khac C8 (thang toi da 15)
+LEVEL_ATTACK = random.randint(10, 14)
 
-# 4 rule.id phan biet nhau (tranh nhap nhang giua cac cau)
 rids = set()
 while len(rids) < 4:
     rids.add(random.randint(100000, 199999))
@@ -72,7 +54,6 @@ def add(level, desc, groups, decoder, rid, agent, full_log, data=None):
 APP = (1, "app-01", "/var/log/auth.log")
 WEB = (2, "web-01", "/var/log/apache2/access.log")
 
-# SSH that bai (decoder sshd, rule.id RULE_SSHFAIL)
 for _ in range(FAILCOUNT):
     u = "user%d" % random.randint(11, 89); ip = "203.0.113.%d" % random.randint(2, 254)
     fl = "%s %02d %02d:%02d:%02d app-01 sshd[%d]: Failed password for %s from %s port %d ssh2" % (
@@ -81,7 +62,6 @@ for _ in range(FAILCOUNT):
     add(5, "sshd: authentication failed", ["authentication_failed", "syslog", "sshd"], "sshd", RULE_SSHFAIL, APP,
         fl, data={"srcip": ip, "srcuser": u})
 
-# SSH thanh cong (decoder sshd, rule.id RULE_SSHOK)
 for _ in range(SUCCESS):
     ip = "172.20.0.%d" % random.randint(31, 59)
     fl = "%s %02d %02d:%02d:%02d app-01 sshd[%d]: Accepted password for admin from %s port 22 ssh2" % (
@@ -90,7 +70,6 @@ for _ in range(SUCCESS):
     add(3, "sshd: Accepted password", ["authentication_success", "syslog", "sshd"], "sshd", RULE_SSHOK, APP,
         fl, data={"srcip": ip, "srcuser": "admin"})
 
-# Web (decoder web-accesslog, rule.id RULE_WEB)
 web_status = (["404"] * C404) + (["403"] * C403) + (["200"] * C200)
 random.shuffle(web_status)
 for st in web_status:
@@ -101,13 +80,11 @@ for st in web_status:
     add(5 if st in ("404", "403") else 3, "apache: HTTP request %s" % st, ["web", "accesslog"], "web-accesslog",
         RULE_WEB, WEB, fl, data={"srcip": ip, "id": st, "url": url, "protocol": "GET"})
 
-# Attack/correlation (decoder correlation, rule.id RULE_ATTACK, level cao nhat)
 for _ in range(ATTACK):
     ip = "203.0.113.%d" % random.randint(2, 254)
     add(LEVEL_ATTACK, "Multiple correlated events - possible attack", ["ids", "attack"], "correlation",
         RULE_ATTACK, APP, "ids: correlated alert from %s" % ip, data={"srcip": ip})
 
-# --- Nap vao indexer ---
 def curl(args, data=None):
     base = ["curl", "-s", "-k", "--cert", CERTS + "/admin.pem", "--key", CERTS + "/admin-key.pem"]
     if os.path.exists(CERTS + "/root-ca.pem"):
@@ -132,16 +109,6 @@ for i in range(0, len(lines), 1000):
          data="\n".join(lines[i:i + 1000]) + "\n")
 curl([HOST + "/" + INDEX + "/_refresh", "-X", "POST"])
 
-# Dap an (huong "giai phau & noi ghep alert"):
-#  C1 = rule.id cua alert nghiem trong nhat (level cao nhat = nhom attack) = RULE_ATTACK
-#  C2 = rule.level cua alert do                                            = LEVEL_ATTACK
-#  C3 = rule.id SSH THAT BAI  (cung decoder sshd voi thanh cong, khac luat)= RULE_SSHFAIL
-#  C4 = rule.id SSH THANH CONG                                             = RULE_SSHOK
-#  C5 = ma HTTP trong full_log web duoc decoder tach vao field nao (trac nghiem)
-#       (1) data.srcip (2) data.id (3) rule.level (4) decoder.name  -> dap an 2
-#  C6 = rule.id cua alert web                                              = RULE_WEB
-#  C7 = buoc gan level & ten luat (pre-decoder=1, decoder=2, rule=3)       = 3
-#  C8 = rule.level toi da cua Wazuh                                        = 15
 with open(ANSWERS, "w") as f:
     f.write("GT_C1=%d\nGT_C2=%d\nGT_C3=%d\nGT_C4=%d\nGT_C5=2\nGT_C6=%d\nGT_C7=3\nGT_C8=15\n"
             % (RULE_ATTACK, LEVEL_ATTACK, RULE_SSHFAIL, RULE_SSHOK, RULE_WEB))

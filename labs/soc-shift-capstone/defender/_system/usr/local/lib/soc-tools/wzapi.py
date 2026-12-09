@@ -1,13 +1,4 @@
 #!/usr/bin/env python3
-# ============================================================================
-# wzapi.py - client toi gian cho Wazuh API (cong 55000). Chi dung thu vien chuan.
-# Dung chung cho: kiem-thu-luat, thu-dong, replay.py (defender) va grade (siem).
-#
-# Cau hinh (bien moi truong, co mac dinh cho lab):
-#   WZ_API_URL   (mac dinh https://172.20.0.20:55000)
-#   WZ_API_USER  (mac dinh bai17-tool)
-#   WZ_API_PASS  (mac dinh xem DEFAULT_PASS)
-# ============================================================================
 import base64, json, os, ssl, time, urllib.error, urllib.parse, urllib.request
 
 DEFAULT_URL = "https://172.20.0.20:55000"
@@ -31,7 +22,6 @@ class Wazuh:
         self.timeout = timeout
         self.token = None
 
-    # ---------------- tang thap ----------------
     def _req(self, method, path, body=None, raw=None, ctype="application/json", auth=True, params=None, _try=0):
         url = self.url + path
         if params:
@@ -53,11 +43,9 @@ class Wazuh:
         except urllib.error.HTTPError as e:
             txt = e.read().decode("utf-8", "replace")
             if e.code == 401 and auth and self.token:
-                # token het han -> dang nhap lai 1 lan
                 self.token = None
                 return self._req(method, path, body, raw, ctype, auth, params)
             if e.code == 500 and '"error": 3021' in txt and _try < 3:
-                # 3021 = "Timeout executing API request": may ao qua tai, manager cham -> thu lai
                 time.sleep(5 * (_try + 1))
                 return self._req(method, path, body, raw, ctype, auth, params, _try + 1)
             raise WazuhError("HTTP %s %s %s: %s" % (e.code, method, path, txt[:400]))
@@ -82,7 +70,6 @@ class Wazuh:
             raise WazuhError("Khong ket noi duoc Wazuh API %s: %s" % (self.url, e))
         return self.token
 
-    # ---------------- ruleset ----------------
     def get_rule_file(self, name):
         r = self._req("GET", "/rules/files/" + name, params={"raw": "true"})
         return r.get("raw", "") if isinstance(r, dict) else r
@@ -104,7 +91,6 @@ class Wazuh:
         return self._check_items(self._req("PUT", "/lists/files/" + name, raw=content,
                                  ctype="application/octet-stream", params={"overwrite": "true"}), name)
 
-    # ---------------- manager ----------------
     def validate(self):
         """Tra ve (ok, thong_bao)."""
         r = self._req("GET", "/manager/configuration/validation")
@@ -136,12 +122,10 @@ class Wazuh:
             if not up:
                 seen_down = True
             elif seen_down or time.time() - t0 > 60:
-                # da thay xuong roi len (hoac qua 60s ma khong bat duoc luc xuong) -> cho analysisd nap xong
                 time.sleep(10)
                 return True
         return False
 
-    # ---------------- logtest ----------------
     def logtest(self, event, token=None, location="/var/log/auth.log", log_format="syslog"):
         body = {"event": event, "log_format": log_format, "location": location}
         if token:

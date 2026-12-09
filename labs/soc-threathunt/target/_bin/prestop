@@ -1,22 +1,13 @@
 #!/bin/bash
-# Chup trang thai target luc checkwork/stoplab -> prestop.stdout (cham diem).
-# Chi in co/OK, KHONG lo IOC (IP/cong/ten) -> tranh SV doc prestop.stdout de chep dap an.
 trap "echo Timed out; exit" SIGTERM
 
 echo "PRESTOP_MARKER"
 
-# Containment: da CHAN IP C2 (.5) bang iptables chua? -> chan la hanh dong containment.
-# (Cham theo LUAT, khong dem ket noi 'ss': iptables DROP de ket noi ESTABLISHED con dinh
-#  vai phut cho timeout -> dem ket noi se bao sai 'chua chan' du SV da chan dung.)
 sudo -n iptables -S 2>/dev/null | grep -qE '172\.20\.0\.5(/32)?.*-j (DROP|REJECT)' && echo "CONTAINED"
 
-# SLA: ket noi lanh tinh toi SIEM (.20) con song? (khong chan bua lam dut giam sat)
 SL=$(ss -tn 2>/dev/null | grep -c '172.20.0.20:')
 [ "${SL:-0}" -ge 1 ] && echo "SLA_OK"
 
-# Phieu San: H1..H4 cham o goals.config (dap an co dinh). H5 (cong ca nhan hoa) doi chieu
-# voi cong C2 THAT lay tu CHINH dong beacon trong /var/log/netmon.log (644, world-readable;
-# cong von la IOC phai san ra). prestop KHONG tu phan H1..H4 - chi in phieu THO.
 F=/home/analyst/dieu-tra.txt
 TP=$(grep 'dst=172.20.0.5' /var/log/netmon.log 2>/dev/null | grep -oE 'dport=[0-9]+' | grep -oE '[0-9]+' | head -1)
 SP=$(grep -E '^H5=' "$F" 2>/dev/null | grep -oE '=[0-9]+' | grep -oE '[0-9]+' | head -1)

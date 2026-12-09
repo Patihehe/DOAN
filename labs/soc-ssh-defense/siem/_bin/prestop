@@ -1,5 +1,4 @@
 #!/bin/bash
-# Chay luc 'checkwork'/'stoplab' tren siem. Chup bang chung SIEM da phat hien tan cong.
 trap "echo Timed out; exit" SIGTERM
 
 echo "=== wazuh alerts (attacker 172.20.0.5) ==="

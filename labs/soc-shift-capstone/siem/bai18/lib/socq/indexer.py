@@ -1,10 +1,4 @@
 #!/usr/bin/env python3
-# ============================================================================
-# indexer.py - client toi gian cho wazuh-indexer (OpenSearch :9200) + saved-objects cua dashboard.
-# CHI chay tren siem (indexer nghe 127.0.0.1 - spike S-C). Mat khau admin doc tu ANH NEN:
-#   /root/wazuh-admin-credentials.txt  (indexer_password: '...')
-# Bai hoc Lab 17: HTTP 200 khong co nghia la thanh cong -> luon kiem 'errors' / items[].error.
-# ============================================================================
 import base64
 import json
 import re
@@ -54,7 +48,7 @@ class Indexer:
                 txt = e.read().decode(errors="replace")
                 if e.code in ok:
                     return e.code, json.loads(txt or "{}")
-                if e.code in (429, 502, 503) and attempt < 3:      # indexer qua tai / dang khoi dong
+                if e.code in (429, 502, 503) and attempt < 3:
                     time.sleep(5 * (attempt + 1))
                     continue
                 return e.code, {"error": txt[:500]}
@@ -65,7 +59,6 @@ class Indexer:
                 raise IndexerError("%s %s: %s" % (method, url, e))
         raise IndexerError("%s %s: het so lan thu" % (method, url))
 
-    # ------------------------------------------------------------ cum
     def wait_ready(self, wait=900):
         t0 = time.time()
         while time.time() - t0 < wait:
@@ -92,7 +85,6 @@ class Indexer:
             time.sleep(10)
         return False
 
-    # ------------------------------------------------------------ du lieu
     def ensure_index(self, name, mappings=None):
         c, r = self._req("HEAD" if False else "GET", self.base + "/" + name)
         if c == 200:
@@ -132,7 +124,6 @@ class Indexer:
     def delete_index(self, name):
         return self._req("DELETE", self.base + "/" + name, ok=(200, 404))[0]
 
-    # ------------------------------------------------------------ dashboard
     def index_pattern(self, pid, title, time_field=None):
         attrs = {"title": title}
         if time_field:

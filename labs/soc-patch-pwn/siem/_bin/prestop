@@ -1,6 +1,4 @@
 #!/bin/bash
-# prestop siem: chup bang chung Wazuh phat hien tan cong web (UNION SQLi + Stored XSS) vao he A.
-# (Khong con dung de cham diem - chi la bang chung forensic cho GVHD doc.)
 trap "echo Timed out; exit" SIGTERM
 
 echo "=== wazuh alerts (NoteBox: search.php UNION/information_schema, note <script>, tu 172.20.0.5) ==="

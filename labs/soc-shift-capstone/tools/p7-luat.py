@@ -1,18 +1,10 @@
 #!/usr/bin/env python3
-# ============================================================================
-# p7-luat.py - P7 nhom A (CHI phat trien): cham TAP AN cho cac bien the luat T5-T10 (lo trinh P7),
-# khong can chay ca. Chay ROOT tren siem:
-#   docker cp labs/soc-shift-capstone/tools/p7-luat.py <siem>:/home/ubuntu/bai18/
-#   docker exec <siem> python3 /home/ubuntu/bai18/p7-luat.py
-# Moi bien the: ghi local_rules.xml (tu giai mau cua SV nay) -> analysisd -t -> restart -> grade18 rules.
-# Cuoi cung NAP LAI giai mau. Lam SAU khi ca da het (lich su nap luat bi ghi them), roi reset-ca.
-# ============================================================================
 import os, re, subprocess, sys, time
 
 sys.path.insert(0, "/home/ubuntu/bai18")
 sys.path.insert(0, "/home/ubuntu/bai18/lib")
-import grade18 as g  # noqa: E402
-import socq.ca as ca  # noqa: E402
+import grade18 as g
+import socq.ca as ca
 
 ST = g.ST
 
@@ -34,7 +26,7 @@ def sub_rule(xml, rid, new):
 def variants(w, cx):
     m = mau_xml(w, cx)
     net = w.ip("web-shop").rsplit(".", 1)[0] + ".0/24"
-    ex = lambda cond: ('<rule id="100341" level="0">\n    <if_sid>100342</if_sid>\n    %s\n'  # noqa: E731
+    ex = lambda cond: ('<rule id="100341" level="0">\n    <if_sid>100342</if_sid>\n    %s\n'
                        '    <description>ngoai le (bien the P7)</description>\n  </rule>' % cond)
     return [
         ("T9  giai mau (ngoai le may sao luu VA cong)", m, {"RB_NOT_BLIND": True, "RA_R100": 100, "RB_R100": 100}),
@@ -62,8 +54,8 @@ def main():
     if os.geteuid() != 0:
         raise SystemExit("can root")
     w, cx = world()
-    g.do_mau(True)                     # lists giai mau (sao-luu-hosts/ports) cho moi bien the
-    subprocess.run("systemctl stop grade-bai18.path", shell=True)   # khong cham chong khi doi file luat
+    g.do_mau(True)
+    subprocess.run("systemctl stop grade-bai18.path", shell=True)
     bad = 0
     try:
         for name, xml, exp in variants(w, cx):
@@ -93,7 +85,7 @@ def main():
                 "NOT_BLIND" if got["RB_NOT_BLIND"] else "MU", time.time() - t0, ("LOI: " + "; ".join(errs)) if errs else "OK"))
             sys.stdout.flush()
     finally:
-        g.do_mau(True)                 # tra lai giai mau
+        g.do_mau(True)
         subprocess.run("systemctl start grade-bai18.path", shell=True)
     print("%d loi" % bad)
 

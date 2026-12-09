@@ -1,21 +1,16 @@
 #!/bin/bash
-# soc-secrets-leak - target: dung web app + MariaDB + .git lo bi mat.
-# Chay bang ROOT. Co the chay lai nhieu lan (xoa DB/.git cu truoc khi dung lai).
 set -u
 WEB=/var/www/html
 APP=/var/www/app
 LOGD=/var/log/webapp
 
-# ---------- 1. Khoi dong MariaDB va cho san sang ----------
 systemctl enable mariadb >/dev/null 2>&1 || true
 systemctl start mariadb >/dev/null 2>&1 || service mariadb start >/dev/null 2>&1 || service mysql start >/dev/null 2>&1 || true
 for i in $(seq 1 60); do mysql -e 'SELECT 1' >/dev/null 2>&1 && break; sleep 3; done
 
-# ---------- 2. Hash bcrypt cho mat khau admin va ops ----------
 H_ADMIN=$(php -r 'echo password_hash("Adm-ADMNUM", PASSWORD_DEFAULT);')
 H_OPS=$(php -r 'echo password_hash("Ops-OPSNUM", PASSWORD_DEFAULT);')
 
-# ---------- 3. Tao DB, user, bang, du lieu ----------
 mysql <<SQL || echo "LOI: nap SQL that bai (xem thong bao o tren)" >&2
 DROP DATABASE IF EXISTS portal;
 CREATE DATABASE portal CHARACTER SET utf8mb4;
@@ -52,7 +47,6 @@ INSERT INTO customers (name, email, card_last4) VALUES
   ('Ly Thi Nga',      'nga.ly@example.com',      '7092');
 SQL
 
-# ---------- 4. Thu muc, log, config that (NGOAI webroot) ----------
 mkdir -p "$WEB" "$APP" "$LOGD" "$WEB/api"
 touch "$LOGD/auth.log"
 chown -R www-data:www-data "$LOGD"
@@ -84,7 +78,6 @@ EOF
 chown root:www-data "$APP/config.php"
 chmod 640 "$APP/config.php"
 
-# ---------- 5. Cac trang web ----------
 cat > "$WEB/index.php" <<'EOF'
 <?php
 require '/var/www/app/config.php';
@@ -195,7 +188,6 @@ EOF
 rm -f "$WEB/index.html"
 chmod -R a+rX "$WEB"
 
-# ---------- 6. Lich su git co chua bi mat ----------
 cd "$WEB" || exit 1
 rm -rf .git .env
 git init -q
@@ -206,7 +198,6 @@ git rm -q .env
 git -c user.name=dev -c user.email=dev@corp.local commit -q -m "remove env"
 chmod -R a+rX .git
 
-# ---------- 7. Hai file lo con lai (KHONG dua vao git) ----------
 cat > "$WEB/config.php.bak-BAKNUM" <<'EOF'
 <?php
 // config cu, truoc khi tach API - nho xoa
@@ -218,11 +209,9 @@ EOF
 printf 'SMTP_HOST=mail.corp.local\nSMTP_USER=noreply\nSMTP_PASS=Smtp-SMTPNUM\n' > "$WEB/.env.old"
 chmod 644 "$WEB/config.php.bak-BAKNUM" "$WEB/.env.old"
 
-# ---------- 8. Khoi dong lai Apache ----------
 systemctl enable apache2 >/dev/null 2>&1 || true
 systemctl restart apache2 >/dev/null 2>&1 || service apache2 restart >/dev/null 2>&1 || true
 
-# ---------- 9. Ground-truth cho prestop (chi root doc, KHONG bao gio in ra man hinh) ----------
 cat > /root/.soc_truth <<EOF
 ATTACKER_IP=172.20.0.5
 OLD_ADMIN_PASS=Adm-ADMNUM
@@ -236,26 +225,18 @@ EOF
 chmod 600 /root/.soc_truth
 chown root:root /root/.soc_truth
 
-# ---------- 10. Tai khoan analyst (SV dung de dieu tra & xu ly) ----------
 id -u analyst >/dev/null 2>&1 || useradd -ms /bin/bash analyst
 echo "analyst:analyst" | chpasswd
 usermod -aG adm,www-data analyst
 
-# Webroot + config: nhom www-data duoc GHI (xoa artifact lo, sua config.php).
-# 2770/2775 (setgid) de file/thu muc moi tao cung ke thua nhom www-data.
 chgrp www-data /var/www/html /var/www/app
 chmod 2775 /var/www/html
 chmod 2770 /var/www/app
 chmod 660 /var/www/app/config.php
 
-# .git duoc tao TRUOC khi co chgrp/chmod tren (section 6), nen cac file/thu muc
-# ben trong van la mode 755 cua root - 2775 o /var/www/html KHONG lan truyen
-# nguoc vao do. Phai chgrp+chmod g+w RIENG cho .git de analyst (nhom www-data)
-# xoa duoc ma khong can cap sudo rm toan quyen root (tranh mo rong be mat sudo).
 chgrp -R www-data /var/www/html/.git 2>/dev/null
 chmod -R g+w /var/www/html/.git 2>/dev/null
 
-# sshd: cho analyst SSH tu defender vao (giong cac lab SOC khac trong bo).
 if ! command -v sshd >/dev/null 2>&1; then
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends openssh-server \
         && rm -rf /var/lib/apt/lists/*
@@ -263,15 +244,7 @@ fi
 systemctl enable ssh >/dev/null 2>&1 || systemctl enable sshd >/dev/null 2>&1 || true
 systemctl restart ssh >/dev/null 2>&1 || systemctl restart sshd >/dev/null 2>&1 || true
 
-# Tai khoan MariaDB 'secops': CHI duoc UPDATE password_hash cua admin (khong doc duoc hash,
-# khong sua duoc cot khac, khong dung duoc bang khac). Dung de analyst doi mat khau admin
-# trong app ma khong can biet mat khau that cua appuser.
-# Dang nhap qua unix_socket (khop theo TEN TAI KHOAN HE DIEU HANH, khong dat mat khau) -
-# vi day la cong cu duoc CAP SAN cho analyst dung, khong phai bi mat can dieu tra,
-# nen khong the ca nhan hoa bang so ngau nhien (analyst se khong co cach nao biet so do).
 id -u secops >/dev/null 2>&1 || useradd -r -s /usr/sbin/nologin secops
-# "DROP USER IF EXISTS" la cu phap MariaDB 10.1.3+ - may muc tieu co the la ban cu hon,
-# nen tach rieng DROP (bo qua loi "user khong ton tai") thay vi dung IF EXISTS trong 1 khoi.
 mysql -e "DROP USER 'secops'@'localhost'" 2>/dev/null || true
 mysql <<SQL
 CREATE USER 'secops'@'localhost' IDENTIFIED VIA unix_socket;
@@ -280,9 +253,6 @@ GRANT UPDATE (password_hash) ON portal.users TO 'secops'@'localhost';
 FLUSH PRIVILEGES;
 SQL
 
-# Script co dinh, KHONG tham so, chay bang root qua sudo: doi mat khau MySQL that cua
-# appuser. Dung sudo cho hanh dong nay (thay vi cap quyen SQL) vi cach doi mat khau
-# nguoi khac trong MariaDB khac nhau giua cac phien ban; chay bang root luon dung.
 cat > /usr/local/bin/rotate-db-password.sh <<'ROTEOF'
 #!/bin/bash
 # Chay bang root (qua sudo). Doi mat khau MySQL that cua tai khoan 'appuser'.
@@ -303,9 +273,6 @@ ROTEOF
 chown root:root /usr/local/bin/rotate-db-password.sh
 chmod 700 /usr/local/bin/rotate-db-password.sh
 
-# Sudoers rieng cho analyst: CHI iptables (chan dung 1 IP) + dung script rotate o tren.
-# KHONG dua analyst vao nhom %sudo (nhom do co the duoc cap sudo cat/grep khong gioi han
-# cho 'ubuntu' de phuc vu prestop - neu analyst vao chung nhom se doc duoc /root/.soc_truth).
 cat > /etc/sudoers.d/90-secrets-leak-analyst <<'SUDOEOF'
 analyst ALL=(root) NOPASSWD: /usr/sbin/iptables -A INPUT -s * -j DROP, /usr/sbin/iptables -S
 analyst ALL=(root) NOPASSWD: /sbin/iptables -A INPUT -s * -j DROP, /sbin/iptables -S

@@ -1,14 +1,4 @@
 #!/usr/bin/env python3
-# ============================================================================
-# chain.py - chien dich tren web-shop (kich ban Bai 18, muc 5.1 luong B):
-#   C1 SQLi thanh cong      ticket (ghi thang)          TP P1  E = octet IP ke tan cong
-#   C2 webshell .phtml (FIM) ticket (ghi thang)          TP P1  E = octet IP ke tan cong
-#   C3 goi lenh qua webshell KHONG ticket; dong log THAT qua analysisd (luat R-A cua SV no truc tiep)
-#   C4 implant beacon 30s    ticket (ghi thang)          TP P1  E = octet IP C2
-#   C5 quet noi bo           KHONG ticket; dong log THAT, tron trong bao (luat R-B)
-#   C6 exfil DNS             ticket (ghi thang)          TP P1  E = octet IP web-shop (may nguon bi nhiem)
-# Ngoai ra: bao ket noi tu may sao luu (CHG), luu luong web hop le (anh + script da duyet).
-# ============================================================================
 import random
 import string
 
@@ -44,7 +34,6 @@ def plan(w, rng):
     }
 
 
-# ---------------------------------------------------------------- ticket chuoi (ghi thang)
 def render(key, p, ts, w, rng):
     return {"C1": r_C1, "C2": r_C2, "C4": r_C4, "C6": r_C6}[key](p, ts, w, rng)
 
@@ -58,7 +47,7 @@ def _web_doc(ts, host, src, method, url, status, size):
 
 def r_C1(p, ts, w, rng):
     ev = []
-    for ip in p["noise_ips"]:                       # ke do tham khac: payload bi chan (403/500)
+    for ip in p["noise_ips"]:
         for k in range(rng.randint(5, 15)):
             tt = ts - rng.randint(120, 1500)
             u = "/product.php?id=%s" % rng.choice(SQLI).replace(" ", "%20")
@@ -66,7 +55,7 @@ def r_C1(p, ts, w, rng):
                                  data={"srcip": ip, "url": u, "id": rng.choice(["403", "500"])},
                                  full_log=docs.line_web(tt, "web-shop", ip, "GET", u, 403, 312), decoder="web-accesslog"))
     big = []
-    for k in range(rng.randint(6, 10)):             # RIENG ke tan cong: 200 voi so byte gap 20-50 lan nen
+    for k in range(rng.randint(6, 10)):
         tt = ts - rng.randint(10, 300)
         u = "/product.php?id=%s" % rng.choice(SQLI[:2]).replace(" ", "%20")
         size = rng.randint(20, 50) * 2400
@@ -109,7 +98,6 @@ def r_C6(p, ts, w, rng):
     return tk, ev
 
 
-# ---------------------------------------------------------------- dong log THAT (qua analysisd)
 def lines_webshell_cmd(ts, w, rng):
     """C3: 1-3 lenh qua webshell, ten tham so DOI LIEN TUC (khong 'cmd=')."""
     out = []

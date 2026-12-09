@@ -1,17 +1,7 @@
 #!/usr/bin/env python3
-# ============================================================================
-# bai18-watcher (root, systemd bai18-watcher.service) - defender Bai 18.
-#  - doc http://172.20.0.20:8088/shift.json moi 5 s (shiftd tren siem; KHONG co dap an)
-#  - yeu cau R-A / R-B xuat hien -> chep vao ~/yeu-cau/<R>/ + nhac tren terminal
-#  - truoc T0: nhac 'siem dang chuan bi'; nhac gio 60/80/90 phut (theo do dai ca that) (~/.ca-truc-nhac)
-#  - T0 doi (reset-ca tren siem, chi phat trien): cat phieu cu vao ~/.ca-cu/, tra ban goc, bo dong bang
-#  - ghi LAN DAU moi dong INC-xxx= trong ~/triage.txt va moi lan sua su-co / leo-thang
-#    -> /var/lib/soc-shift/log (root 600; SV khong sua duoc) - dung tinh MTTA
-#  - het ca -> chup triage.txt, su-co.txt, leo-thang/ vao /var/lib/soc-shift/frozen/ (root, 444)
-# ============================================================================
 import hashlib, json, os, pwd, re, shutil, time, urllib.request
 
-SIEM = os.environ.get("BAI18_SIEM", "http://172.20.0.20:8088")    # bien moi truong: chi de thu nghiem
+SIEM = os.environ.get("BAI18_SIEM", "http://172.20.0.20:8088")
 H = pwd.getpwnam(os.environ.get("BAI18_USER", "ubuntu"))
 HOME = os.environ.get("BAI18_HOME", H.pw_dir)
 VAR = os.environ.get("BAI18_VAR", "/var/lib/soc-shift")
@@ -20,7 +10,7 @@ FROZEN = os.path.join(VAR, "frozen")
 NHAC = os.path.join(HOME, ".ca-truc-nhac")
 CACHE = os.environ.get("BAI18_CACHE", "/var/tmp/bai18-shift.json")
 RE_INC = re.compile(r"^\s*INC-(\d+)\s*=\s*(\S.*?)\s*(#.*)?$")
-GOC = os.path.join(VAR, "goc")             # ban goc file phieu (chup truoc T0) - chi dung khi reset-ca (phat trien)
+GOC = os.path.join(VAR, "goc")
 PHIEU = ("triage.txt", "su-co.txt", "leo-thang", "luat")
 
 
@@ -84,7 +74,7 @@ def scan_triage(st):
     except OSError:
         return
     last = {}
-    for ln in lines:                      # dong CUOI cung cua moi INC la gia tri hien hanh
+    for ln in lines:
         m = RE_INC.match(ln)
         if m:
             last[m.group(1)] = m.group(2)
@@ -146,7 +136,7 @@ def lam_moi(old):
     """siem chay reset-ca (T0 doi): cat phieu ca cu vao ~/.ca-cu/<T0 cu>/, tra ban goc, bo dong bang."""
     bk = os.path.join(HOME, ".ca-cu", str(old))
     os.makedirs(bk, exist_ok=True)
-    co_goc = os.path.isdir(GOC)            # container cu (chua chup goc): chi SAO LUU, giu nguyen phieu
+    co_goc = os.path.isdir(GOC)
     for n in PHIEU + ("yeu-cau",):
         p = os.path.join(HOME, n)
         if not co_goc and n != "yeu-cau":
@@ -180,7 +170,7 @@ def main():
     while True:
         try:
             sh = get("/shift.json")
-        except Exception:  # noqa: BLE001
+        except Exception:
             sh = {}
         if not sh.get("t0"):
             if not st.get("t0"):
@@ -191,13 +181,13 @@ def main():
                          "~/ban-giao-ca-truoc.txt, viet ~/ke-hoach.txt. Xem tien do: trang-thai")
             time.sleep(5)
             continue
-        try:                                                 # ban cuoi cho trang-thai khi mat lien lac siem
+        try:
             open(CACHE + ".tmp", "w").write(json.dumps(sh))
             os.chmod(CACHE + ".tmp", 0o644)
             os.replace(CACHE + ".tmp", CACHE)
         except OSError:
             pass
-        if st.get("t0") and sh["t0"] != st["t0"]:          # reset-ca tren siem (chi khi phat trien)
+        if st.get("t0") and sh["t0"] != st["t0"]:
             lam_moi(st["t0"])
             st = {"released": [], "first": {}, "val": {}, "mt": {}, "frozen": False}
         if sh.get("t0") and not st.get("t0"):
@@ -216,8 +206,8 @@ def main():
                     own(os.path.join(HOME, "yeu-cau"))
                     nhac("YEU CAU MOI: ~/yeu-cau/%s/yeu-cau.txt" % k)
                     log("RELEASE %s" % k)
-                except Exception:  # noqa: BLE001
-                    continue          # thu lai vong sau
+                except Exception:
+                    continue
             elif msg(k, sh):
                 nhac(msg(k, sh))
             st["released"].append(k)

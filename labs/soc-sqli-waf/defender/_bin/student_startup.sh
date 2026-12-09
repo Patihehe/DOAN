@@ -1,11 +1,4 @@
 #!/bin/bash
-# Mo Wazuh dashboard trong Firefox tren tram defender.
-# LUU Y: file nay duoc SOURCE vao shell dang nhap -> TUYET DOI khong goi 'exit' (tat terminal)
-# va khong chay vong lap/sleep o foreground (treo terminal). Toan bo bon vao MOT SUBSHELL NEN ( ) &.
-#
-# CHONG LOI "firefox khong len / cannot open display": tu tao MOT FILE symlink
-# /tmp/.X11-unix/X<n> -> /var/tmp/.X11-unix/X<n> (TUYET DOI khong bien ca thu muc /tmp/.X11-unix
-# thanh symlink -> tranh loi doX11Link "same file").
 if ! id | grep -q 'uid=0'; then
   (
     export DISPLAY="${DISPLAY:-:0}"

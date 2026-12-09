@@ -1,11 +1,4 @@
 #!/usr/bin/env python3
-# ============================================================================
-# shift.py - lich ca truc 90' va trang thai ca (dung chung siem: lich-ca.py / grade18; defender doc shift.json).
-#
-# Moc tinh bang GIAY tu T0. Lech ngau nhien +-120 s theo SV, GIU thu tu nhan qua
-# (C1 < C2 < C3 < R-A ; C3 < C4 < bao < C5 < C6). Va cham co chu dich KHONG duoc gian ra (kich ban 5.2).
-# shift.json (doc boi defender qua shiftd) CHI co: t0, end, cac moc DA PHAT (id + gio). Khong co dap an.
-# ============================================================================
 import json
 import os
 import random
@@ -13,10 +6,9 @@ import time
 
 SHIFT_LEN = 90 * 60
 
-# moc goc (giay) - kich ban muc 5.1
 BASE = {"C1": 8 * 60, "C2": 18 * 60, "C3": 30 * 60, "R-A": 32 * 60, "C4": 45 * 60,
         "R-B": 48 * 60, "C5": 50 * 60, "C5_END": 65 * 60, "C6": 72 * 60}
-WAVES = [(0, 0), (25 * 60, 40 * 60), (55 * 60, 70 * 60)]      # dot 1 phat ngay tai T0
+WAVES = [(0, 0), (25 * 60, 40 * 60), (55 * 60, 70 * 60)]
 REMIND = [60 * 60, 80 * 60, 90 * 60]
 
 
@@ -28,7 +20,6 @@ def make(rng, queue, scale=1.0):
     """queue: list cac dot (list plan) tu cases.plan_queue. -> (events, inc_map)
        events: list {id, kind, at} da sap xep; inc_map: id ticket (Q<i>/C<k>) -> 'INC-2xx'."""
     at = {k: jitter(rng, v) for k, v in BASE.items()}
-    # giu thu tu nhan qua sau khi lech
     order = ["C1", "C2", "C3", "R-A", "C4", "R-B", "C5", "C6"]
     for a, b in zip(order, order[1:]):
         if at[b] <= at[a] + 60:
@@ -54,7 +45,6 @@ def make(rng, queue, scale=1.0):
     for e in ev:
         e["at"] = int(e["at"] * scale)
     ev.sort(key=lambda e: (e["at"], e["id"]))
-    # ticket: so INC tang theo thu tu xuat hien, khoang cach ngau nhien 1-6; 1 ticket ton ca chieu co so thap hon
     tickets = [e for e in ev if e["kind"] == "ticket"]
     n = rng.randint(201, 230)
     inc = {}

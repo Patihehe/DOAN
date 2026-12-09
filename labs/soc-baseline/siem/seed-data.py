@@ -1,20 +1,4 @@
 #!/usr/bin/env python3
-# ============================================================================
-# seed-data.py  (Bai 3 - Baseline & bat thuong)  -- chay BOI SYSTEMD tren siem luc boot.
-# Nap ~7 NGAY log "binh thuong" + CAY 3 BAT THUONG. Khong co alert do chi san -> nguoi hoc tu phat
-# hien outlier bang cach so voi baseline. Self-random moi container (chong chep bai).
-# Ghi dap an chuan vao /root/.bl_answers; siem:prestop phat ra cho grader.
-#
-# 3 bat thuong + 8 dap an:
-#   C1 = gio (0-23) cua dang nhap NGOAI GIO (chi co 1)          = ANOM_HOUR
-#   C2 = octet cuoi IP nguon lan dang nhap ngoai gio (203.0.113.X) = ANOM1_IP_OCT
-#   C3 = id user dang nhap tu NHIEU IP nhat                     = ANOM_USER_ID
-#   C4 = user do dang nhap tu bao nhieu IP khac nhau            = ANOM_IP_COUNT
-#   C5 = octet cuoi IP noi bo may gui du lieu ra ngoai (172.20.0.X) = ANOM_HOST_OCT
-#   C6 = may do co bao nhieu ket noi di ra ngoai                = ANOM_OUT_COUNT
-#   C7 = tong so hanh vi bat thuong                             = 3   [kiem tra tim du]
-#   C8 = phat hien dua tren hanh vi/lech baseline (1) hay chu ky (2) = 1 [khai niem]
-# ============================================================================
 import json, os, random, subprocess, sys, time
 from datetime import datetime, timedelta
 
@@ -29,7 +13,7 @@ if os.path.exists(MARKER):
 os.system("systemctl start wazuh-manager >/dev/null 2>&1 &")
 random.seed(int.from_bytes(os.urandom(8), "big"))
 
-ANOM_HOUR     = random.randint(2, 5)       # ngoai gio hanh chinh (binh thuong 8-18)
+ANOM_HOUR     = random.randint(2, 5)
 ANOM1_IP_OCT  = random.randint(2, 254)
 ANOM_USER_ID  = random.randint(11, 89)
 ANOM_IP_COUNT = random.randint(5, 8)
@@ -37,11 +21,11 @@ ANOM_HOST_OCT = random.randint(31, 59)
 ANOM_OUT_COUNT = random.randint(40, 90)
 
 today = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
-days = [today - timedelta(days=i) for i in range(1, 8)]   # 7 ngay gan nhat
+days = [today - timedelta(days=i) for i in range(1, 8)]
 MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]
 
 _uid = [0]
-docs = []   # (index_name, doc)
+docs = []
 def add(day, hour, level, desc, groups, decoder, agent, full_log, data=None, minute=None):
     _uid[0] += 1
     mn = random.randint(0, 59) if minute is None else minute
@@ -74,7 +58,6 @@ def outbound(day, host_oct):
         "%s %02d app-fw: OUT src=172.20.0.%d dst=%s proto=TCP" % (MON[day.month-1], day.day, host_oct, dst),
         data={"srcip": "172.20.0.%d" % host_oct, "dstip": dst})
 
-# ---- BASELINE: dang nhap BINH THUONG (gio 8-18, IP noi bo, moi user 1-2 IP) ----
 normal_users = []
 while len(normal_users) < 12:
     u = random.randint(11, 89)
@@ -84,15 +67,12 @@ for uid in normal_users:
     ips = ["172.20.0.%d" % random.randint(60, 120) for _ in range(random.randint(1, 2))]
     for _ in range(random.randint(3, 8)):
         login(random.choice(days), random.randint(8, 17), "user%d" % uid, random.choice(ips))
-# admin: vai dang nhap binh thuong (noi bo, 1 IP co dinh, gio hanh chinh)
 admin_ip = "172.20.0.%d" % random.randint(10, 20)
 for _ in range(random.randint(2, 3)):
     login(random.choice(days), random.randint(8, 17), "admin", admin_ip)
 
-# ---- BAT THUONG 1: dang nhap NGOAI GIO (duy nhat ngoai 8-18) ----
 login(random.choice(days), ANOM_HOUR, "admin", "203.0.113.%d" % ANOM1_IP_OCT)
 
-# ---- BAT THUONG 2: user<ANOM_USER_ID> dang nhap tu ANOM_IP_COUNT IP ngoai khac nhau (gio hanh chinh) ----
 octs = set()
 while len(octs) < ANOM_IP_COUNT:
     o = random.randint(2, 254)
@@ -101,7 +81,6 @@ while len(octs) < ANOM_IP_COUNT:
 for o in octs:
     login(random.choice(days), random.randint(8, 17), "user%d" % ANOM_USER_ID, "203.0.113.%d" % o)
 
-# ---- BASELINE: outbound BINH THUONG (moi may noi bo 1-5 ket noi) ----
 normal_hosts = []
 while len(normal_hosts) < 15:
     h = random.randint(31, 59)
@@ -111,11 +90,9 @@ for h in normal_hosts:
     for _ in range(random.randint(1, 5)):
         outbound(random.choice(days), h)
 
-# ---- BAT THUONG 3: may 172.20.0.<ANOM_HOST_OCT> gui RAT NHIEU ra ngoai ----
 for _ in range(ANOM_OUT_COUNT):
     outbound(random.choice(days), ANOM_HOST_OCT)
 
-# ---- Nap vao indexer ----
 def curl(args, data=None):
     base = ["curl", "-s", "-k", "--cert", CERTS + "/admin.pem", "--key", CERTS + "/admin-key.pem"]
     if os.path.exists(CERTS + "/root-ca.pem"):

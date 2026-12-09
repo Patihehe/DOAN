@@ -1,13 +1,7 @@
 #!/bin/bash
-# Chay LAN DAU tren defender (tram analyst), quyen 'ubuntu'. $1 = mat khau sudo.
-# Tao: raw-log tung host (co IOC ngau nhien ATKOCT/C2AOCT/C2DOCT), ngu canh doanh nghiep (SVC/CHG/OC/LV),
-# SOP, va cac phieu lam bai. Grader (prestop) doc lai raw-log de lay dap an bang chung E.
 H="$HOME"
 mkdir -p "$H/raw-logs"
 
-# ===================== RAW LOGS (dieu tra pivot) =====================
-# IP ke tan cong ngoai: 203.0.113.ATKOCT (dung o INC-101/103/105/109)
-# IP C2 cua INC-107: 198.51.100.C2AOCT ; IP C2 cua INC-113: 192.0.2.C2DOCT
 cat > "$H/raw-logs/web01.log" <<'EOF'
 # ===== web01 (Medium) - auth + web access + file =====
 Nov 18 02:05:03 web01 sshd[1900]: Failed password for admin from 10.10.0.10 port 40001 ssh2
@@ -54,7 +48,6 @@ Nov 18 02:15:00 vpn-gw openvpn: user le.tran connected from 10.10.0.55 (duration
 Nov 18 02:15:02 vpn-gw openvpn: user le.tran assigned 10.8.0.14
 EOF
 
-# ===================== NGU CANH DOANH NGHIEP =====================
 cat > "$H/ctx-assets.txt" <<'EOF'
 === DANH MỤC TÀI SẢN (mức: Cao/TB/Thấp) ===
 web01    = TB    (web server bán hàng)
@@ -86,7 +79,6 @@ cat > "$H/ctx-leave.txt" <<'EOF'
 ketoan01 (Phòng Tài chính) : ĐANG NGHỈ PHÉP 17-21/11. (Tài khoản này KHÔNG nên đăng nhập trong tuần này)
 EOF
 
-# ===================== SOP =====================
 cat > "$H/SOP-triage.txt" <<'EOF'
 ================= SOP TRIAGE (quy trình phân loại cảnh báo) =================
 BA KẾT LUẬN:
@@ -130,7 +122,6 @@ MA HÀNH ĐỘNG (cho phiếu leo-thang ~/leo-thang.txt, trường DE_XUAT):
   (LƯU Ý: 4/6/7 làm MẤT bằng chứng -> không chọn khi còn điều tra.)
 EOF
 
-# ===================== PHIEU LAM BAI =====================
 cat > "$H/triage.txt" <<'EOF'
 # PHIẾU TRIAGE - mỗi ticket 1 dòng: INC-1xx=V,P,E  (V=1/2/3  P=1..4  E=số nguyên bằng chứng)
 INC-101=

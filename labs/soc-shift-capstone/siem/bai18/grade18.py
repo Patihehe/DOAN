@@ -1,31 +1,21 @@
 #!/usr/bin/env python3
-# ============================================================================
-# grade18.py - cham phia siem cua Bai 18 (root). Ba lenh:
-#   rules [settle]  phat lai tap AN R-A/R-B tren luat DANG NAP -> /root/.bai18/rules.txt
-#                   (grade-bai18.path goi khi local_rules.xml doi; doi analysisd khoi dong SAU lan sua cuoi)
-#   live            doc alerts.json trong [T0, T0+90'] -> duong cong bao, C3_SEEN, C5_SEEN, moc R-A no that
-#   print [--all]   (prestop) dap an theo THU TU PHAT (GT_*_k), moc phat tung ticket, rules.txt, live
-#                   CHI SAU HET CA (truoc do: SHIFT_RUNNING); --all = phat trien
-# Dap an chi nam trong output nay (SV khong doc duoc siem). Thu tu k = thu tu ticket da phat, giong het
-# thu tu ma defender in (doc shift.json) -> goals.config so tung cap bang matchany + result._gt_* (D3).
-# ============================================================================
 import datetime, fcntl, hashlib, json, os, subprocess, sys, time
 import xml.etree.ElementTree as ET
 
 HERE = "/home/ubuntu/bai18"
 sys.path.insert(0, os.path.join(HERE, "lib"))
-import replay  # noqa: E402
-from wzapi import Wazuh, WazuhError  # noqa: E402
-from socq import families, shift  # noqa: E402
+import replay
+from wzapi import Wazuh, WazuhError
+from socq import families, shift
 
 ST = "/root/.bai18"
 PUB = "/srv/shiftd"
 RULES = "/var/ossec/etc/rules/local_rules.xml"
 ALERTS = "/var/ossec/logs/alerts/alerts.json"
 TOOL_USER, TOOL_PASS = "soc-tool", "Soc.Tool.2026!"
-RANGES = replay.parse_ranges(families.RANGES)          # ra, rb
+RANGES = replay.parse_ranges(families.RANGES)
 RB_RECALL_GATE = 0.9
-STORM_EXPECTED = 20          # canh bao R-B/phut khi bao CHUA xu ly (VM: 21-25) - moc 'giam 80%'
+STORM_EXPECTED = 20
 
 
 def canon(nums):
@@ -110,7 +100,7 @@ def do_rules(settle=20):
                     raise
                 time.sleep(5)
         res = replay.run(replay.ApiEngine(api), replay.load_set(os.path.join(ST, "hidden.jsonl")), RANGES)
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:
         out.append("GRADE_ERROR=%s" % str(e)[:120].replace("\n", " "))
         write_atomic(os.path.join(ST, "rules.txt"), "\n".join(out) + "\n")
         return
@@ -151,7 +141,6 @@ def rb_signature(path):
 def record_history():
     """Moi lan cham: ghi (mtime file luat, sha, R-B da sua?) - live dung de biet C5 co con THAY sau khi SV sua R-B."""
     try:
-        # moc HIEU LUC = luc analysisd (da nap file nay) khoi dong; goi SAU wait_rules_loaded
         mt = int(max(os.path.getmtime(RULES), analysisd_started()))
     except OSError:
         return
@@ -210,18 +199,18 @@ def do_live():
     plan = load_plan()
     at = {e["id"]: e["at"] for e in plan["events"]}
     end = t0 + at["END"]
-    import socq.ca as ca  # noqa: E402
+    import socq.ca as ca
     seed = int(open(os.path.join(ST, "seed")).read())
     w = ca.build(seed, int(open(os.path.join(ST, "t_ref")).read()))["world"]
     ws_ip, att = w.ip("web-shop"), w.attacker_ip
     per_min, c3_first, c5_first = {}, None, None
-    t_fix = first_rb_fix()          # C5 "con thay" chi co nghia SAU khi SV sua R-B (luat khung tu no da bat C5)
+    t_fix = first_rb_fix()
     try:
         f = open(ALERTS)
     except OSError:
         return ["LIVE_ERROR=khong doc duoc alerts.json"]
     for line in f:
-        if '"1003' not in line:                  # loc nhanh: chi luat 1003xx
+        if '"1003' not in line:
             continue
         try:
             a = json.loads(line)
@@ -250,16 +239,13 @@ def do_live():
     peak = max(base) if base else 0
     contain = None
     end_min = int(at["END"] // 60)
-    # moc so sanh = max(dinh do duoc, toc do bao CHUA xu ly): SV sua R-B NGAY khi bao vua bat dau -> dinh
-    # do duoc nho, khong duoc coi la "khong co bao" (gap tren VM 27/11: dinh 9, sua sau 26s)
     ref = max(peak, STORM_EXPECTED)
-    for m in range(m0 + 1, end_min - 1):              # can 2 phut lien tiep TRUOC het ca
+    for m in range(m0 + 1, end_min - 1):
         if all(per_min.get(x, 0) <= 0.2 * ref for x in (m, m + 1)):
             contain = m
             break
-    # phut THEO CA THAT (che do nhanh chia moc cho scale) -> nguong SOP 10'/20'/30' dung chung
     sc = float(plan.get("scale") or 1.0)
-    mn = lambda sec: int(round(sec / 60.0 / sc))  # noqa: E731
+    mn = lambda sec: int(round(sec / 60.0 / sc))
     out.append("STORM_PEAK=%d" % peak)
     if contain is not None:
         out.append("RB_CONTAIN_MIN=%d" % round((contain - m0) / sc))
@@ -276,8 +262,6 @@ def do_live():
         out.append("GATE_RA_DEPLOYED")
     if c5_first:
         out.append("C5_SEEN")
-    # siem tat giua ca (stoplab) -> luong that bi hong: khong tinh moc khoanh vung theo duong cong bao
-    # LIVE_GAP = lich-ca khoi dong lai (siem tat/khoi dong lai) trong khoang [R-B, het ca]
     restarts, gap = 0, False
     try:
         base_day = time.mktime(time.localtime(t0)[:3] + (0, 0, 0, 0, 0, -1))
@@ -288,7 +272,7 @@ def do_live():
             h, mi, se = (int(x) for x in l[:8].split(":"))
             ts = base_day + h * 3600 + mi * 60 + se
             if ts < t0 - 60:
-                ts += 86400                                   # qua nua dem
+                ts += 86400
             if restarts > 1 and t0 + at["R-B"] - 60 <= ts <= end + 60:
                 gap = True
     except (OSError, ValueError):
@@ -326,12 +310,10 @@ def do_print(all_=False):
     print("T0=%s" % t0)
     print("SHIFT_END=%s" % ("Y" if "END" in dn else "N"))
     if "END" not in dn and not all_:
-        # TRONG CA: khong in dap an / ket qua tap an (checkwork giua ca KHONG duoc thanh "may do dap an")
         print("SHIFT_RUNNING")
         giu_cho()
         print("PRINT_DONE")
         return
-    # dap an theo thu tu PHAT (k = 1..n); cung thu tu ma defender in
     rel = sorted([(dn[e["id"]], e["inc"]) for e in plan["events"] if e["kind"] == "ticket" and e["id"] in dn])
     for k, (ts, inc) in enumerate(sorted(rel, key=lambda x: (x[0], x[1])), 1):
         a = plan["answers"][inc]
@@ -342,8 +324,7 @@ def do_print(all_=False):
     print("GT_SC_TICKETS=%s" % ",".join(t[4:] for t in sc["TICKETS"]))
     print("GT_SC_HOST=%s GT_SC_GIAI_DOAN=%d GT_SC_ASSET=%d GT_SC_IOC_C2=%d" % (sc["HOST"], sc["GIAI_DOAN"], sc["ASSET_LEVEL"], sc["IOC_C2"]))
     print("GT_SC_MITRE=%s GT_SC_DE_XUAT=%s" % (",".join(sc["MITRE"]), ",".join(str(x) for x in sc["DE_XUAT"])))
-    # ma so nguyen chuan hoa (goals chi so integer_equal): tap so -> "1"+so dem 0 noi tiep ; ten may -> crc32
-    import socq.ca as ca  # noqa: E402
+    import socq.ca as ca
     w = ca.build(int(open(os.path.join(ST, "seed")).read()), int(open(os.path.join(ST, "t_ref")).read()))["world"]
     print("GT_SC_TK_C=%d" % canon(t[4:] for t in sc["TICKETS"]))
     for i, t in enumerate(sc["TICKETS"], 1):
@@ -363,9 +344,9 @@ def do_print(all_=False):
     try:
         for line in do_live():
             print(line)
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:
         print("LIVE_ERROR=%s" % str(e)[:100].replace("\n", " "))
-    print("PRINT_DONE")          # prestop chi tin ban in co dong nay (khong bi cat giua chung)
+    print("PRINT_DONE")
 
 
 MAU_XML = """<group name="bai18,">
@@ -403,7 +384,7 @@ MAU_XML = """<group name="bai18,">
 
 def do_mau(install):
     """CHI DE PHAT TRIEN / P7: in (hoac cai) giai mau R-A/R-B cho the gioi cua SV nay. Chay bang root tren siem."""
-    import socq.ca as ca  # noqa: E402
+    import socq.ca as ca
     seed = int(open(os.path.join(ST, "seed")).read())
     s = ca.build(seed, int(open(os.path.join(ST, "t_ref")).read()))
     w, cx = s["world"], s["ctx"]
@@ -428,7 +409,6 @@ if __name__ == "__main__":
     elif cmd == "live":
         print("\n".join(do_live()))
     elif cmd == "cached":
-        # prestop du phong (nhanh, khong indexer): ban in sau het ca do grade-bai18 luu; khong co -> giu cho
         if os.path.exists(CACHE):
             sys.stdout.write(open(CACHE).read())
             print("FROM_CACHE")
@@ -437,7 +417,6 @@ if __name__ == "__main__":
             print("PRESTOP_FALLBACK")
             giu_cho()
     elif "--cache" in sys.argv:
-        # grade-bai18 (sau moi lan cham + sau het ca): luu ban in cho prestop du phong
         import contextlib, io
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
@@ -445,4 +424,4 @@ if __name__ == "__main__":
         if "SHIFT_END=Y" in buf.getvalue():
             write_atomic(CACHE, buf.getvalue())
     else:
-        do_print("--all" in sys.argv)          # --all: CHI phat trien (in ca khi chua het ca)
+        do_print("--all" in sys.argv)

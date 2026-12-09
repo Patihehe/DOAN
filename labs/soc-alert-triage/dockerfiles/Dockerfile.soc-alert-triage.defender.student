@@ -1,6 +1,3 @@
-#
-# Labtainer Dockerfile - defender (tram analyst: Firefox GUI + cong cu dieu tra)
-#
 ARG registry
 FROM $registry/labtainer.firefox3
 
@@ -18,9 +15,6 @@ RUN /usr/bin/apt-source.sh
 RUN apt-get update && apt-get install -y --no-install-recommends openssh-client coreutils \
     && rm -rf /var/lib/apt/lists/*
 
-# === Locale UTF-8 (de cat/nano/less hien tieng Viet CO DAU trong file ctx-*/SOP/read_first) ===
-# Labtainers mo terminal qua login session (PAM/su) -> reset ENV Docker; ghi vao /etc/default/locale
-# + /etc/environment + .bashrc de locale ben vung qua moi cach dang nhap.
 ENV LANG=C.UTF-8
 ENV LC_ALL=C.UTF-8
 RUN printf 'LANG=C.UTF-8\nLC_ALL=C.UTF-8\n' > /etc/default/locale \

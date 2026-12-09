@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-# Chay boi root (qua sudo tu prestop). Dem so visualization/dashboard SV da luu voi TIEU DE
-# bat dau bang "bai2" -> cham Phan B. Dung chung chi admin; dem truc tiep tren index cau hinh dashboard.
 import json, os, subprocess
 
 CERTS = "/etc/wazuh-indexer/certs"
@@ -26,6 +24,5 @@ for idx in (".kibana", ".opensearch_dashboards"):
     except Exception:
         pass
 print("SAVEDOBJ_COUNT=%d" % total)
-# Bai 2: Phan B nhe -> can >= 2 visualization/dashboard ten bat dau "bai2"
 if total >= 2:
     print("PARTB_PASS")

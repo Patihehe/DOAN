@@ -1,5 +1,4 @@
 #!/bin/bash
-# Chay luc checkwork/stoplab tren siem. Phat DAP AN chuan + trang thai Phan B.
 trap "echo Timed out; exit" SIGTERM
 
 echo "SIEM_PRESTOP_MARKER"

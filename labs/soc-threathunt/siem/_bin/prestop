@@ -1,8 +1,4 @@
 #!/bin/bash
-# Chay luc checkwork/stoplab tren siem. Cham PHA 2 (detection engineering):
-# Wazuh chi ghi ALERT khi co RULE khop. Khong built-in rule nao biet toi /var/log/netmon.log,
-# nen neu alerts.log co dong 'netmon: conn dst=172.20.0.5' => chac chan LUAT CUA SV da no.
-# Chi in co/OK, khong dump IOC.
 trap "echo Timed out; exit" SIGTERM
 
 echo "PRESTOP_MARKER_SIEM"

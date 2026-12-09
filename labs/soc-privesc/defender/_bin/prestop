@@ -1,6 +1,4 @@
 #!/bin/bash
-# prestop defender (Bai 17): in so lieu do an (du doan, khao sat, nhat ky goi y / kiem-thu-luat).
-# Bao cao IR, hardening, phan tu: GV doc ban goc khi cham tay (o day chi in kich thuoc).
 trap "echo Timed out; exit" SIGTERM
 ls -t /home/ubuntu/.local/result/prestop.stdout.* 2>/dev/null | tail -n +2 | xargs -r rm -f 2>/dev/null
 H=/home/ubuntu

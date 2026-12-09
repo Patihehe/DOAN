@@ -1,9 +1,4 @@
 #!/usr/bin/env python3
-# ============================================================================
-# world.py - "the gioi" ca nhan hoa cua mot SV: may, IP, nhan su, ten file, cong...
-# Moi gia tri ngau nhien deu lay tu rng (random.Random(seed)) -> tai lap duoc khi biet seed.
-# Dung chung cho ctx.py, cases.py, chain.py va bo sinh tap kiem tra.
-# ============================================================================
 import random
 
 HO = ["Nguyen", "Tran", "Le", "Pham", "Hoang", "Vu", "Vo", "Dang", "Bui", "Do", "Ngo", "Duong", "Ly"]
@@ -11,7 +6,6 @@ DEM = ["Van", "Thi", "Minh", "Duc", "Thanh", "Ngoc", "Quang", "Thu", "Hoai", "Gi
 TEN = ["An", "Binh", "Chi", "Dung", "Giang", "Ha", "Hieu", "Hung", "Khanh", "Lam", "Linh", "Long",
        "Mai", "Nam", "Phong", "Phuc", "Quan", "Son", "Tam", "Thao", "Trang", "Tuan", "Viet", "Yen"]
 
-# (ten, vai tro, muc quan trong) - web-shop co dinh la trung tam chuoi tan cong
 HOSTS = [
     ("web-shop", "may chu web ban hang", "Cao"),
     ("db-core", "co so du lieu khach hang", "Cao"),
@@ -35,7 +29,7 @@ HOSTS = [
 INFRA = [("siem", "SIEM Wazuh", "Cao"), ("dns-01", "DNS noi bo", "Cao")]
 
 WEBSHELL_NAMES = ["avatar_%d.phtml", "img_%d.phtml", "thumb_%d.phtml", "logo%d.phtml", "cache_%d.phtml"]
-CMD_PARAMS = ["zq", "x", "p", "c0", "data", "q1", "_", "k", "act", "img"]   # KHONG dung 'cmd' (luat cu bat 'cmd=')
+CMD_PARAMS = ["zq", "x", "p", "c0", "data", "q1", "_", "k", "act", "img"]
 APPROVED_UPLOAD_SCRIPTS = ["resize.php", "thumb.php", "crop.php"]
 BACKUP_PORTS = [9102, 9103, 8400, 10050]
 EXFIL_SLD = ["cdn-sync", "img-cache", "telemetry-svc", "static-edge", "update-check"]
@@ -48,7 +42,7 @@ MON_AGENTS = [("zabbix_agent2", "/opt/zabbix/bin/zabbix_agent2-sh-collector"),
 class World:
     def __init__(self, rng):
         self.rng = rng
-        self._used_last_octets = set()     # IOC so (E) phai DUY NHAT trong ca -> khong doan nham
+        self._used_last_octets = set()
         self._used_ips = set()
         self.subnet_srv = "10.%d.%d" % (rng.randint(10, 60), rng.randint(1, 50))
         self.subnet_ws = "10.%d.%d" % (rng.randint(61, 120), rng.randint(51, 99))
@@ -57,14 +51,12 @@ class World:
             net = self.subnet_ws if name.startswith("ws-") or name == "print-01" else self.subnet_srv
             self.hosts[name] = {"name": name, "role": role, "crit": crit, "ip": self._new_ip(net)}
         self.ip2host = {h["ip"]: n for n, h in self.hosts.items()}
-        # nhan su: emp#### duy nhat
         self.staff = []
         ids = rng.sample(range(1000, 9999), 40)
         for i in ids:
             self.staff.append({"user": "emp%d" % i, "id": i,
                                "name": "%s %s %s" % (rng.choice(HO), rng.choice(DEM), rng.choice(TEN))})
-        # chuoi tan cong
-        self.attacker_ip = self.new_ext_ip()      # IP ke tan cong (SQLi, webshell)
+        self.attacker_ip = self.new_ext_ip()
         self.c2_ip = self.new_ext_ip()
         self.c2_port = rng.choice([443, 8443, 4443, 9443])
         self.exfil_domain = "%s-%s.%s" % (rng.choice(EXFIL_SLD), "".join(rng.choice("abcdefghjkmnpqrstuvwxyz") for _ in range(4)), rng.choice(EXFIL_TLD))
@@ -72,8 +64,6 @@ class World:
         self.cmd_params = rng.sample(CMD_PARAMS, 5)
         self.upload_dir = "/uploads/"
         self.approved_script = rng.choice(APPROVED_UPLOAD_SCRIPTS)
-        # dot trien khai agent sao luu (nguyen nhan bao): 2-3 may sao luu, TAT CA nam trong CHG.
-        # Nguon duy nhat cua bao KHONG nam trong CHG la web-shop (C5) - dung goi y cap 2 cua kich ban.
         self.backup_hosts = []
         for k in range(rng.randint(2, 3)):
             name = "bk-%02d" % (k + 1)
@@ -84,7 +74,6 @@ class World:
         self.av = rng.choice(AV_VENDORS)
         self.mon = rng.choice(MON_AGENTS)
 
-    # ---------------------------------------------------------------- IP
     def _new_ip(self, net):
         while True:
             o = self.rng.randint(11, 249)

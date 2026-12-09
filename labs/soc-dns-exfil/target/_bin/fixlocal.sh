@@ -1,19 +1,12 @@
 #!/bin/bash
-# Chay LAN DAU tren target, quyen 'ubuntu'. $1 = mat khau sudo.
-# Gieo malware DNS-exfil (nguy trang) + luong DNS LANH TINH lam nhieu + log /var/log/dns-queries.log
-# (Wazuh giam sat) cho detection engineering. Cong/EXID ca nhan hoa qua RAND_REPLACE (token EXID).
 PW="$1"
 S(){ echo "$PW" | sudo -S "$@"; }
 
-# ===== 1) analyst cho DEFENDER SSH sang xu ly su co =====
 S useradd -m -s /bin/bash analyst 2>/dev/null
 S bash -c 'echo "analyst:analyst" | chpasswd'
 S usermod -aG sudo analyst 2>/dev/null
 
-# ===== 2) File du lieu nhay cam (quyen 644 bi lo - SV phai khoa lai) =====
 S mkdir -p /opt/company
-# FLAG dung token SECRETVAL (KHAC EXID cua domain) -> SV phai GIAI MA base64 moi lay duoc,
-# khong suy ra tu domain exfil-<EXID> hien o log.
 S bash -c 'cat > /opt/company/secret_vault.txt <<EOF
 FLAG_SECRET=PTIT_VAULT_SECRETVAL
 CUSTOMER_CARD_1=4532-9981-2234-0012

@@ -1,12 +1,4 @@
 #!/usr/bin/env python3
-# ============================================================================
-# families.py - bo sinh kich ban (dinh dang replay.py) cho 2 viec ky nghe phat hien cua Bai 18:
-#   R-A (100330-100339): moi lenh goi qua script trong thu muc upload, KHONG phu thuoc ten tham so
-#   R-B (100340-100349): 1 may ket noi toi nhieu dich noi bo - giu recall, them ngoai le co can cu (CHG)
-# Moi kich ban = 1 phien logtest. Tap dev (giao SV khi yeu cau xuat hien) va tap AN (chi tren siem)
-# deu sinh tu CUNG the gioi cua SV -> IP may sao luu, cong agent, script da duyet khop voi ctx-*.
-# Tap an BAT BUOC co cac kich ban danh vao loi dien hinh (kich ban 5.2 / P7: T5-T8, T10).
-# ============================================================================
 import random
 
 from . import chain, docs
@@ -19,7 +11,6 @@ def _web(ts, w, src, url, status=200):
     return docs.line_web(ts, "web-shop", src, "GET", url, status, 1200)
 
 
-# ---------------------------------------------------------------- R-A
 def ra_scenarios(w, rng, hidden):
     out = []
     t = 1795500000
@@ -27,7 +18,7 @@ def ra_scenarios(w, rng, hidden):
     names = [w.webshell] + (["img_%d.php" % rng.randint(10, 99), "cache_%d.phar" % rng.randint(10, 99),
                              "2026/11/logo_%d.phtml" % rng.randint(10, 99)] if hidden else ["thumb_%d.php" % rng.randint(10, 99)])
     k = 0
-    for name in names:                                 # DOC: lenh qua webshell, ten tham so doi
+    for name in names:
         for _ in range(2 if hidden else 1):
             k += 1
             lines = [_web(t + j, w, w.attacker_ip if not hidden else "%d.%d.%d.%d" % (rng.choice([45, 91, 185]), rng.randint(1, 254), rng.randint(1, 254), rng.randint(11, 249)),
@@ -52,7 +43,6 @@ def ra_scenarios(w, rng, hidden):
     return out
 
 
-# ---------------------------------------------------------------- R-B
 def _conns(t, host, src, dsts, ports, rng):
     return [docs.line_conn(t + j * 0.5, host, src, d, rng.choice(ports)) for j, d in enumerate(dsts)]
 
@@ -69,7 +59,6 @@ def rb_scenarios(w, rng, hidden):
 
     n = lambda: rng.randint(10, 14)
     ws = w.ip("web-shop")
-    # --- DOC
     add("mal", "quet-tu-web-shop", _conns(t, "web-shop", ws, rng.sample(internal, n()), chain.SCAN_PORTS, rng))
     h = rng.choice(srv)
     add("mal", "quet-ssh", _conns(t, h, w.ip(h), rng.sample(internal, n()), [22], rng))
@@ -81,7 +70,6 @@ def rb_scenarios(w, rng, hidden):
         add("mal", "quet-ssh-tu-web-shop", _conns(t, "web-shop", ws, rng.sample(internal, n()), [22], rng))
         wsx = rng.choice([x for x in w.hosts if x.startswith("ws-")])
         add("mal", "quet-tu-may-tram", _conns(t, wsx, w.ip(wsx), rng.sample(internal, n()), [445, 139, 3389], rng))
-    # --- LANH
     for bk in (w.backup_hosts if hidden else w.backup_hosts[:1]):
         add("benign", "sao-luu-CHG", _conns(t, bk, w.ip(bk), rng.sample(internal, rng.randint(12, 18)), [w.backup_port], rng))
     add("benign", "ung-dung-toi-db", _conns(t, "erp-01", w.ip("erp-01"), [w.ip("db-core")] * 15, [3306], rng))

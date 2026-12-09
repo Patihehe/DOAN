@@ -1,34 +1,21 @@
 #!/usr/bin/env python3
-# ============================================================================
-# seed18.py - khoi tao siem cho Bai 18. Chay BOI SYSTEMD (seed-bai18.service), root, MOT lan (marker).
-#
-#  1) seed ca nhan hoa (lan dau) -> /root/.bai18/{seed,t_ref}; dung lai toan bo ca bang socq.ca.build
-#  2) Wazuh: request_timeout 60, <localfile> /var/log/soc-shift/*.log, luat san xuat 100310,
-#     luat khung cua SV (R-B 100342/100340 - gay bao khi den gio), analysisd -t, restart (3 lan)
-#  3) user API soc-tool (cong cu tren defender)
-#  4) indexer: ctx-* + index pattern; nen log 2 gio truoc ca
-#  5) tap AN R-A/R-B (/root/.bai18/hidden.jsonl); tap DEV (/root/.bai18/dev-*.jsonl, lich-ca giao khi den gio)
-#  6) T0 = luc moi thu san sang (sau MOI lan restart cua seed) -> lich-ca bat dau ca
-# Thu tu quan trong (bai hoc Lab 17): T0 dat SAU restart cuoi cung cua seed.
-# ============================================================================
 import calendar, glob, json, os, random, re, subprocess, sys, time
 
 HERE = "/home/ubuntu/bai18"
 sys.path.insert(0, os.path.join(HERE, "lib"))
-from wzapi import Wazuh, WazuhError  # noqa: E402
-from socq import ca, chain, docs, families, indexer, shift  # noqa: E402
+from wzapi import Wazuh, WazuhError
+from socq import ca, chain, docs, families, indexer, shift
 
 ST = "/root/.bai18"
 PUB = "/srv/shiftd"
 OSSEC = "/var/ossec"
 LOGDIR = "/var/log/soc-shift"
 MARK = os.path.join(ST, "seeded")
-# cac co seed ghi (thu tu) - chi de bao tien do cho defender
 BUOC = ("PLAN", "WAZUH", "API_USER", "CTX", "RENDER", "NEN", "HIDDEN")
 LOG = os.path.join(ST, "seed.log")
 TOOL_USER, TOOL_PASS = "soc-tool", "Soc.Tool.2026!"
 LF_MARK = "<!-- bai18-localfile -->"
-LISTS = ["sao-luu-hosts", "sao-luu-ports"]       # CDB list cho ngoai le R-B (SV dien qua kiem-thu-luat)
+LISTS = ["sao-luu-hosts", "sao-luu-ports"]
 
 
 def log(msg):
@@ -99,7 +86,7 @@ def install_wazuh():
         conf = conf.rstrip("\n") + ("\n<ossec_config>\n  %s\n  <localfile>\n    <log_format>syslog</log_format>\n"
                                     "    <location>%s/*.log</location>\n  </localfile>\n</ossec_config>\n") % (LF_MARK, LOGDIR)
         open(OSSEC + "/etc/ossec.conf", "w").write(conf)
-    for n in LISTS:                                  # list rong (1 khoa gia) + khai bao trong <ruleset>
+    for n in LISTS:
         p = os.path.join(OSSEC, "etc/lists", n)
         if not os.path.exists(p):
             open(p, "w").write("lab-placeholder:\n")
@@ -180,7 +167,6 @@ def flags(**kv):
     st.update({k: v for k, v in kv.items()})
     open(MARK + ".tmp", "w").write("".join("%s=%s\n" % kv for kv in sorted(st.items())))
     os.replace(MARK + ".tmp", MARK)
-    # tien do cho defender (trang-thai / watcher): chi TEN buoc da xong, khong co gia tri
     try:
         os.makedirs(PUB, exist_ok=True)
         open(os.path.join(PUB, "chuan-bi.json.tmp"), "w").write(json.dumps(
@@ -198,7 +184,6 @@ def main():
         log("da seed truoc do -> bo qua")
         return
     log("bat dau seed")
-    # 1) seed ca nhan hoa (giu nguyen qua cac lan chay lai)
     if not os.path.exists(os.path.join(ST, "seed")):
         open(os.path.join(ST, "seed"), "w").write("%d\n" % random.SystemRandom().randint(1, 2 ** 31))
         open(os.path.join(ST, "t_ref"), "w").write("%d\n" % int(time.time()))
@@ -207,21 +192,18 @@ def main():
     s = ca.build(seed, t_ref)
     json.dump({"answers": s["answers"], "sc": s["sc"], "events": s["events"]}, open(os.path.join(ST, "plan.json"), "w"), indent=1)
     flags(PLAN="OK")
-    # 2) Wazuh (cho API dashboard len truoc khi sua cau hinh - tranh restart chong luc boot)
     u, pw = wui_creds()
     if u:
         wait_api(u, pw)
     ok = install_wazuh()
     flags(WAZUH="OK" if ok else "FAIL")
-    # 3) user API
     api = wait_api(u, pw) if u else None
     try:
         create_tool_user(api)
         flags(API_USER="OK")
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:
         log("user API: %s" % e)
         flags(API_USER="FAIL")
-    # 4) indexer
     ix = indexer.Indexer()
     ix.wait_ready()
     try:
@@ -231,11 +213,9 @@ def main():
         ix.wait_dashboard()
         ix.index_pattern("ctx-star", "ctx-*")
         flags(CTX="OK n=%d" % n)
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:
         log("ctx: %s" % e)
         flags(CTX="FAIL")
-    # tu kiem: render MOI ticket + bang chung vao index nhap cung mau template wazuh-alerts-* -> bat xung dot
-    # kieu truong (vd data.process la object trong template) NGAY luc seed thay vi luc phat giua ca
     try:
         from socq import cases as _cases
         tmp = "wazuh-alerts-4.x-bai18selftest"
@@ -247,17 +227,16 @@ def main():
         ix.bulk(items)
         ix.delete_index(tmp)
         flags(RENDER="OK n=%d" % len(items))
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:
         log("tu kiem render: %s" % e)
         flags(RENDER="FAIL")
         ix.delete_index("wazuh-alerts-4.x-bai18selftest")
     try:
         n = ix.bulk(background(s, int(time.time()), random.Random("%s:nen" % seed)))
         flags(NEN="OK n=%d" % n)
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:
         log("nen: %s" % e)
         flags(NEN="FAIL")
-    # 5) tap an + tap dev (cung the gioi)
     for hidden, name in ((True, "hidden.jsonl"), (False, None)):
         fam = families.build(s["world"], seed, hidden)
         if hidden:
@@ -270,14 +249,13 @@ def main():
                     for sc in fam[k]:
                         f.write(json.dumps(sc) + "\n")
     flags(HIDDEN="OK")
-    # 6) T0: sau MOI lan restart cua seed; dashboard da len
     st = shift.State(ST, PUB)
     if not st.t0():
         st.set_t0(int(time.time()))
     st.publish(s["events"])
     flags(T0=str(st.t0()))
     log("xong, T0=%s" % st.t0())
-    sh("systemctl start --no-block grade-bai18.service")   # cham lan dau (khong chan lich-ca)
+    sh("systemctl start --no-block grade-bai18.service")
 
 
 if __name__ == "__main__":

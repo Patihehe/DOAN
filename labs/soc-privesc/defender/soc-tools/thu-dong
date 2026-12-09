@@ -1,10 +1,4 @@
 #!/usr/bin/env python3
-# ============================================================================
-# thu-dong "<dong log>" [--location /var/log/auth.log]
-# Chay MOT dong log qua Wazuh logtest voi bo luat DANG NAP. In: decoder, cac truong da tach,
-# luat no (id, level, mo ta). Nhieu dong lien tiep trong cung phien: dung --stdin (moi dong 1 su kien).
-# Ha tang DUNG CHUNG (Bai 16, 17, 18).
-# ============================================================================
 import argparse, json, os, sys
 
 HERE = os.path.dirname(os.path.realpath(__file__))

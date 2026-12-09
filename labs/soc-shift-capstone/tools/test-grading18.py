@@ -1,16 +1,9 @@
 #!/usr/bin/env python3
-# ============================================================================
-# test-grading18.py - kiem thu P5 NGOAI lab (S7): sinh prestop gia cua siem + defender cho nhieu "bai lam",
-# cham bang (1) bo danh gia goals mo phong ngu nghia Labtainers (GROUP/FILE_REGEX, matchany integer_equal,
-# boolean and/or/and_not/or_not) tren results.config/goals.config DA SINH, va (2) score-bai18.py.
-#   cd labs/_shared && python3 ../soc-shift-capstone/tools/test-grading18.py
-# Mo phong KHONG thay the checkwork that: chi bat loi cu phap/ten/logic cua file sinh ra.
-# ============================================================================
 import importlib.util, os, re, sys, zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
-from socq import ca  # noqa: E402
+from socq import ca
 
 spec = importlib.util.spec_from_file_location("score18", os.path.join(HERE, "score-bai18.py"))
 score18 = importlib.util.module_from_spec(spec)
@@ -26,7 +19,6 @@ def crc(t):
     return zlib.crc32((t or "").strip().lower().encode())
 
 
-# ------------------------------------------------------------------ prestop gia
 def siem_out(s, w, rules, live, ended=True):
     o = ["SIEM18_MARKER", "SHIFT_END=%s" % ("Y" if ended else "N")]
     if not ended:
@@ -92,7 +84,6 @@ def fallback(role):
                           cwd="/tmp").stdout
 
 
-# ------------------------------------------------------------------ mo phong Labtainers
 def load_results(p):
     res = {}
     for ln in open(p):
@@ -142,7 +133,7 @@ def eval_goals(p, val):
                 raise SystemExit("answertag la: " + ln)
             if ref.startswith("result.") and ref[7:] not in RES_NAMES:
                 raise SystemExit("result khong ton tai: " + ln)
-            if lhs is None or rhs is None:       # Labtainers: result thieu -> loi grader (gap tren VM 26/11)
+            if lhs is None or rhs is None:
                 raise SystemExit("THIEU result cho goal %s (%s / %s) -> grader Labtainers se loi" % (name, parts[2], ref))
             try:
                 goals[name] = int(lhs) == int(rhs)
@@ -172,7 +163,6 @@ def eval_goals(p, val):
     return goals
 
 
-# ------------------------------------------------------------------ bai lam gia
 def main():
     cfg = os.path.join(HERE, "..", "instr_config")
     global RES_NAMES

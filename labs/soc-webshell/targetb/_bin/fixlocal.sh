@@ -1,7 +1,4 @@
 #!/bin/bash
-# targetb (he B - PhotoBox "production"), quyen 'ubuntu'. $1 = mat khau sudo.
-# Giong he A (cung ma nguon, cung lo hong) nhung CHUA VA + co FLAG that + /submit.php.
-# Chi HTTP (khong SSH). SV upload webshell .phtml -> RCE -> doc flag -> nop /submit.php.
 PW="$1"
 S(){ echo "$PW" | sudo -S "$@"; }
 mkdir -p /tmp/pb
@@ -48,19 +45,15 @@ else { echo "<p>Gui ?flag=FLAG-xxxxxx</p>"; }
 echo "<p><a href=index.php>Trang chu</a></p></body>";
 PHP
 
-# --- Trien khai webroot ---
 S mkdir -p /var/www/html/uploads
 S cp /tmp/pb/index.php /tmp/pb/upload.php /tmp/pb/submit.php /var/www/html/
 S rm -f /var/www/html/index.html 2>/dev/null
-# uploads www-data ghi duoc (apache luu file upload)
 S chown -R www-data:www-data /var/www/html/uploads
 S chmod 755 /var/www/html/uploads
 
-# FLAG that (ca nhan hoa), luu NGOAI webroot -> phai RCE moi doc duoc (khong GET truc tiep)
 S mkdir -p /var/lib/photobox
 S bash -c 'echo "FLAG-FLAGVAL" > /var/lib/photobox/flag.txt; chmod 644 /var/lib/photobox/flag.txt; chown www-data:www-data /var/lib/photobox/flag.txt'
 
-# Apache
 S systemctl enable apache2 2>/dev/null || true
 S systemctl restart apache2 2>/dev/null || S service apache2 restart 2>/dev/null || true
 

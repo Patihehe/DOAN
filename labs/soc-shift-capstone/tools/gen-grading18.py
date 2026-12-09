@@ -1,19 +1,7 @@
 #!/usr/bin/env python3
-# ============================================================================
-# gen-grading18.py - sinh instr_config/results.config + goals.config cho Bai 18 (P5).
-#   python3 labs/soc-shift-capstone/tools/gen-grading18.py      (roi sinh lai install-soc-shift-capstone.sh)
-#
-# Nguyen tac (kich ban muc 9, lo trinh P5):
-#   - Ticket so k = thu tu PHAT. defender in INC_k / ANS_*_k, siem in GT_*_k CUNG thu tu
-#     -> so tung cap bang matchany + result._gt_* (cach da chay o soc-baseline).
-#   - CHI dung integer_equal: tap so -> ma "1"+so dem 0 (canon), ten may -> crc32 (ca hai phia tinh giong nhau).
-#   - siem CHI in dap an / tap an SAU HET CA (SHIFT_END=Y) -> checkwork giua ca khong lo dap an,
-#     moi goal ra N; hint #CHECK_TRUE bao "ca chua ket thuc".
-#   - Diem tong 100 do tools/score-bai18.py tinh (bang 9.2); goals chi la cong + thanh phan.
-# ============================================================================
 import os
 
-NSLOT = 13                       # moi seed deu 13 ticket (socq.ca; test_socq kiem)
+NSLOT = 13
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "instr_config")
 

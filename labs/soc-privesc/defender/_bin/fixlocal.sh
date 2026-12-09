@@ -1,17 +1,12 @@
 #!/bin/bash
-# Chay LAN DAU tren defender (quyen ubuntu). $1 = mat khau sudo.
-# Bai 17: cai bo cong cu dung chung (kiem-thu-luat, thu-dong, goi-y), sinh TAP PHAT TRIEN,
-# tao khung bai lam + tai lieu tham khao.
 PW="$1"
 H=/home/ubuntu
 S() { echo "$PW" | sudo -S "$@"; }
 
-# ---- 1) Cong cu dung chung ----
 S mkdir -p /usr/local/lib/soc-tools /etc/soc-tools /usr/local/share/goi-y
 S install -m 644 $H/soc-tools/wzapi.py $H/soc-tools/replay.py /usr/local/lib/soc-tools/
 for t in kiem-thu-luat thu-dong goi-y; do S install -m 755 $H/soc-tools/$t /usr/local/bin/$t; done
 S install -m 644 $H/bai17/goiy-bai17.dat /usr/local/share/goi-y/bai17.dat
-# (khong dung S ... <<heredoc: S da noi mat khau vao stdin cua sudo -> heredoc bi bo, file rong)
 cat > /tmp/lab.json <<'JSON'
 {
   "rules_file": "luat/local_rules.xml",
@@ -25,18 +20,15 @@ JSON
 S install -m 644 /tmp/lab.json /etc/soc-tools/lab.json && rm -f /tmp/lab.json
 rm -rf $H/soc-tools
 
-# ---- 2) Tap phat trien co nhan (tu random, doc lap voi tap kiem tra an tren siem) ----
 mkdir -p $H/dev
 [ -s $H/dev/dev.jsonl ] || python3 $H/bai17/gen17.py --set dev --out $H/dev/dev.jsonl >/dev/null 2>&1
 rm -f $H/bai17/gen17.py $H/bai17/goiy-bai17.dat
 
-# ---- 3) Tai lieu tham khao ----
 mkdir -p $H/tai-lieu
 mv $H/bai17/gtfobins-sudo.txt $H/tai-lieu/ 2>/dev/null
 mv $H/bai17/sudo-da-duyet.csv $H/bai17/admin-hosts.csv $H/ 2>/dev/null
 rmdir $H/bai17 2>/dev/null
 
-# ---- 4) Khung luat + CDB list ----
 mkdir -p $H/luat/lists
 [ -f $H/luat/local_rules.xml ] || cat > $H/luat/local_rules.xml <<'XML'
 <!--
@@ -60,7 +52,6 @@ KHONG dung dong chu thich (#) trong file list. kiem-thu-luat nap 3 file:
   gtfo-shell, sudo-approved, admin-hosts  (file nay KHONG duoc nap).
 T
 
-# ---- 5) Khung bai lam ----
 [ -f $H/du-doan.txt ] || cat > $H/du-doan.txt <<'T'
 # DU DOAN TRUOC KHI DIEU TRA (khong cham dung sai)
 SO_GIAI_DOAN=

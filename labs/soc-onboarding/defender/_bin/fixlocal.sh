@@ -1,6 +1,4 @@
 #!/bin/bash
-# Defender (tram analyst). Tao san file bai lam mau cho sinh vien dien dap an.
-# Khong dung vao /tmp/.X11-unix (Labtainers tu lo symlink X0; dung vao se gay loi "same file").
 if [ ! -f /home/ubuntu/answers.txt ]; then
 cat > /home/ubuntu/answers.txt <<'TXT'
 # ===== BAI LAM - Bai 1: Lam quen Wazuh =====

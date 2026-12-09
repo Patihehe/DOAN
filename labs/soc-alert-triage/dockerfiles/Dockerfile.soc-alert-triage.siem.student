@@ -1,11 +1,5 @@
-#
-# siem - dung image nen soc-wazuh (Wazuh cai san). Entrypoint khoi phuc quyen Wazuh truoc init.
-# LUU Y: anh soc-wazuh KHONG chay boot-hook Labtainers -> fixlocal.sh cua siem KHONG chay.
-# Vi vay TOAN BO seeding hang doi alert duoc BAKE vao anh nay (rule + localfile + seed log + seeder nen).
-#
 ARG registry
 FROM localhost:5000/soc-wazuh:latest
-#
 ARG lab
 ARG labdir
 ARG imagedir
@@ -16,14 +10,10 @@ ARG version
 LABEL version=$version
 ENV APT_SOURCE $apt_source
 RUN /usr/bin/apt-source.sh
-#
-# === Dong bo mui gio voi VM (ICT = UTC+7) ===
 ENV TZ=Asia/Ho_Chi_Minh
 RUN DEBIAN_FRONTEND=noninteractive apt-get update && apt-get install -y --no-install-recommends tzdata \
     && ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo "$TZ" > /etc/timezone \
     && rm -rf /var/lib/apt/lists/* || true
-#
-# === SEEDING (bake) 1: bo rule ho canh bao (match program_name soctriage + FAMILY=...) ===
 RUN printf '%s\n' \
   '<group name="local,soctriage_queue,">' \
   '  <rule id="100600" level="8"><program_name>soctriage</program_name><match>FAMILY=ssh_bruteforce</match><description>SSH brute-force suspected</description><mitre><id>T1110</id></mitre></rule>' \
@@ -35,12 +25,8 @@ RUN printf '%s\n' \
   '  <rule id="100606" level="7"><program_name>soctriage</program_name><match>FAMILY=massfile</match><description>Mass file modification</description><mitre><id>T1070</id></mitre></rule>' \
   '</group>' \
   >> /var/ossec/etc/rules/local_rules.xml
-#
-# === SEEDING (bake) 2: localfile cho manager giam sat log hang doi + tao san log ===
 RUN printf '%s\n' '<ossec_config><localfile><log_format>syslog</log_format><location>/var/log/soc-queue.log</location></localfile></ossec_config>' >> /var/ossec/etc/ossec.conf \
     && touch /var/log/soc-queue.log && chmod 666 /var/log/soc-queue.log
-#
-# === SEEDING (bake) 3: script seeder nen - ghi 12 ticket + hen INC-113 (co co chong seed trung) ===
 RUN printf '%s\n' \
   '#!/bin/bash' \
   '# ensure_mgr: anh soc-wazuh hay fail wazuh-manager luc first-boot (boot-race indexer) -> restart cho song.' \
@@ -66,8 +52,6 @@ RUN printf '%s\n' \
   'touch /var/ossec/.soc_seeded' \
   '( sleep 720; echo "$(date "+%b %d %H:%M:%S") siem soctriage: INC-113|FAMILY=susp_process|HOST=db-core|NOTE=[kworker/u4:2] from /tmp/.k beaconing C2 every 30s" >> "$Q" ) &' \
   > /usr/local/bin/soc-seeder.sh && chmod +x /usr/local/bin/soc-seeder.sh
-#
-# === Entrypoint: khoi phuc quyen Wazuh + launch seeder nen truoc khi exec init ===
 RUN printf '%s\n' \
   '#!/bin/bash' \
   'for u in wazuh-indexer wazuh-dashboard; do' \
@@ -78,21 +62,16 @@ RUN printf '%s\n' \
   'setsid bash /usr/local/bin/soc-seeder.sh >/var/log/soc-seeder.log 2>&1 </dev/null &' \
   'exec /sbin/init --log-target=journal 3>&1' \
   > /entrypoint.sh && chmod +x /entrypoint.sh
-#
 ADD $labdir/$imagedir/sys_tar/sys.tar /
 ADD $labdir/sys_$lab.tar.gz /
-#
 RUN id -u $user_name >/dev/null 2>&1 || useradd -ms /bin/bash $user_name
 RUN echo "$user_name:$password" | chpasswd
 RUN adduser $user_name sudo
-#
 USER $user_name
 ENV HOME /home/$user_name
-#
 ADD $labdir/$imagedir/home_tar/home.tar $HOME
 RUN rm -f $HOME/home.tar
 ADD $labdir/$lab.tar.gz $HOME
-#
 USER root
 RUN mkdir -p /home/$user_name/.local && echo "soc-alert-triage" > /home/$user_name/.local/.labname \
     && chown $user_name:$user_name /home/$user_name/.local/.labname 2>/dev/null || true

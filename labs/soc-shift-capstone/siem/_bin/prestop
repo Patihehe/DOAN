@@ -1,11 +1,4 @@
 #!/bin/bash
-# prestop siem (Bai 18): dap an theo thu tu phat + ket qua cham luat (tap an) + so lieu luong that.
-# Labtainers cat prestop o ~30s; neu siem in thieu result, grader LOI ca bai (gap tren VM 27/11:
-# mau-nap ngay truoc checkwork -> cham lai chiem khoa -> "Timed out").
-#   1) in truc tiep, toi da 20s
-#   2) khong kip -> ban in sau het ca do grade-bai18 luu (FROM_CACHE)
-#   3) chua co ban luu -> gia tri giu cho (PRESTOP_FALLBACK): moi goal N nhung grader KHONG loi
-# Khong cham lai luat trong prestop nua: grade-bai18 tu cham khi file luat doi (1-2 phut).
 trap "echo Timed out; exit" SIGTERM
 ls -t /home/ubuntu/.local/result/prestop.stdout.* 2>/dev/null | tail -n +2 | xargs -r rm -f 2>/dev/null
 OUT=$(timeout 20 sudo -n /usr/bin/python3 /home/ubuntu/bai18/grade18.py print 2>/dev/null)

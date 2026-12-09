@@ -1,20 +1,8 @@
 #!/usr/bin/env python3
-# ============================================================================
-# spike18.py - spike P1 cua Lab 18, chay TREN siem (root) cua mot lab dang chay
-# dung anh soc-wazuh (vd soc-privesc). Can wzapi.py dat cung thu muc.
-#
-#   python3 spike18.py sa            S-A (1): logtest 3 dinh dang log (khong doi cau hinh)
-#   python3 spike18.py sa-live       S-A (2): <localfile> that tren manager -> alerts.json (restart 1 lan)
-#   python3 spike18.py sb            S-B   : the luat nao API chap nhan + luat mau R-A/R-B chay that
-#   python3 spike18.py sc            S-C   : indexer bulk/search, user chi-doc, index pattern dashboard
-#   python3 spike18.py cleanup       go moi thay doi cua spike (localfile, luat, index, user)
-#
-# Moi lenh in BANG KET QUA de dan vao docs/bai18-trien-khai.md. Ket qua trung gian: /root/.spike18.json
-# ============================================================================
 import base64, json, os, re, ssl, subprocess, sys, time, urllib.error, urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from wzapi import Wazuh, WazuhError  # noqa: E402
+from wzapi import Wazuh, WazuhError
 
 OSSEC = "/var/ossec"
 STATE = "/root/.spike18.json"
@@ -34,7 +22,7 @@ def state(upd=None):
 
 
 def ts():
-    return time.strftime("%b %e %H:%M:%S")          # syslog: ngay 1 chu so dem bang dau cach
+    return time.strftime("%b %e %H:%M:%S")
 
 
 def lines_now(tag="SPK"):
@@ -63,7 +51,6 @@ def flat(d, p=""):
     return out
 
 
-# ------------------------------------------------------------------ S-A (1)
 def do_sa():
     w = api(); res = {}
     print("== S-A (1): wazuh-logtest qua API, KHONG doi cau hinh\n")
@@ -86,7 +73,6 @@ def do_sa():
     print("Can xem: web_* co 'url' va 'srcip' khong; netfilter co 'srcip','dstip','dstport'; named co ten mien o truong nao.")
 
 
-# ------------------------------------------------------------------ S-A (2)
 def conf_add_localfile():
     p = OSSEC + "/etc/ossec.conf"; c = open(p).read()
     if MARK in c:
@@ -118,7 +104,6 @@ def restart():
 def do_sa_live():
     print("== S-A (2): <localfile> %s/*.log tren manager" % LOGDIR)
     os.makedirs(LOGDIR, exist_ok=True); open(LOGF, "a").close()
-    # Tu nap 3 luat thu level 3 (khong phu thuoc 'sb'): luat nen 31100/4100/12100 deu level 0 -> khong ghi alerts.json
     w = api(); st = state()
     if "orig_rules" not in st:
         state({"orig_rules": w.get_rule_file("local_rules.xml")})
@@ -133,7 +118,7 @@ def do_sa_live():
     t = subprocess.run([OSSEC + "/bin/wazuh-analysisd", "-t"], capture_output=True, text=True)
     print("  analysisd -t rc=%s" % t.returncode)
     print("  restart manager ...", "OK" if restart() else "CHUA LEN")
-    time.sleep(15)            # logcollector bat dau doc file
+    time.sleep(15)
     tag = "SPK%d" % (int(time.time()) % 100000)
     ls = lines_now(tag)
     alerts = OSSEC + "/logs/alerts/alerts.json"
@@ -174,7 +159,6 @@ def do_sa_live():
     print("Luu y: luat nen level < 3 khong ghi alerts.json -> dong do van DI QUA analysisd (luat SV van no duoc).")
 
 
-# ------------------------------------------------------------------ S-B
 TAG_TESTS = [
     ("url pcre2",            '<if_group>web</if_group>\n    <url type="pcre2">^/uploads/[^?]*\\.(php|phtml|phar)\\?</url>'),
     ("url (osregex)",        '<if_group>web</if_group>\n    <url>^/uploads/</url>'),
@@ -225,7 +209,6 @@ def do_sb():
         print("   %-24s %s" % (name, "OK" if e is None else "TU CHOI " + e))
     state({"sb_tags": ok})
 
-    # ---- (2) luat mau chay THAT (can khai bao list trong ossec.conf + restart) ----
     web_sid = (sa.get("web_syslog") or {}).get("rule") or (sa.get("web_raw") or {}).get("rule")
     print("\n== S-B (2): luat mau R-A / R-B tren Wazuh that (luat nen: web=%s, firewall=%s)" % (web_sid, fw_sid))
     if not web_sid:
@@ -288,7 +271,6 @@ def do_sb():
           " kich ban '1 dich nhieu lan' se SAI: can cach khac (xem bao cao).")
 
 
-# ------------------------------------------------------------------ S-B2: vi sao R-B tan suat khong no?
 def rb_variant(mid_level, diff, exc_parent):
     """mid_level=None: dem thang tren 4100 (level 0). Con lai: them luat trung gian 100342 (su kien ket noi)."""
     diff_tag = {"dstip": "<different_dstip />", "field": "<different_field>dstip</different_field>", None: ""}[diff]
@@ -363,7 +345,6 @@ def do_sb2():
     print("\nMong doi: 'quet 12 dich' NO, '1 dich x12' -, 'sao luu dung cong' -, 'sao luu sai cong' NO (khong co (SAI)).")
 
 
-# ------------------------------------------------------------------ S-C
 def admin_pw():
     t = open("/root/wazuh-admin-credentials.txt").read()
     return re.search(r"indexer_password:\s*'([^']+)'", t).group(1)
@@ -384,7 +365,7 @@ def ix(method, path, body=None, user="admin", pw=None, base="https://127.0.0.1:9
             return r.status, json.loads(r.read().decode() or "{}")
     except urllib.error.HTTPError as e:
         return e.code, (e.read().decode()[:300])
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:
         return 0, str(e)[:300]
 
 
@@ -429,7 +410,6 @@ def do_sc():
     print("   curl -sk -u 'spike18_analyst:Spike.Analyst.2026!' https://172.20.0.20:9200/soc-shift-spike/_search | head -c 300")
 
 
-# ------------------------------------------------------------------ cleanup
 def do_cleanup():
     st = state()
     if conf_del_localfile():

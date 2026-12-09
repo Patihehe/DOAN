@@ -1,6 +1,3 @@
-#
-# Labtainer Dockerfile - attacker (nguon brute-force + rut tien trai phep; su co da xay ra - nam trong log target)
-#
 ARG registry
 FROM $registry/labtainer.network
 

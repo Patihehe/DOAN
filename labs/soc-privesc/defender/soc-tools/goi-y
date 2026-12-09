@@ -1,14 +1,4 @@
 #!/usr/bin/env python3
-# ============================================================================
-# goi-y <pha> <cap>   - in goi y cap 2/3 cua bai dang lam va GHI NHAT KY (~/.goi-y.log).
-# goi-y               - liet ke cac goi y co san.
-# Ha tang DUNG CHUNG (Bai 14-18). Goi y cap 1 nam trong read_first.txt.
-#
-# Noi dung luu o /usr/local/share/goi-y/<bai>.dat (zlib + base64 - chi de tranh "lo mat doc",
-# khong phai bao mat). <bai> lay tu "goiy" trong /etc/soc-tools/lab.json.
-# Tac gia: tao .dat tu file nguon bang:  goi-y --encode bai17.txt bai17.dat
-#   File nguon: cac khoi bat dau bang dong "[<pha>.<cap>]" (vd [2.3]), ASCII.
-# ============================================================================
 import base64, json, os, pwd, sys, time, zlib
 
 CONF = "/etc/soc-tools/lab.json"

@@ -1,17 +1,11 @@
 #!/bin/bash
-# Chay LAN DAU tren target, quyen 'ubuntu'. $1 = mat khau sudo.
-# Dung moi truong "Cong thanh toan xpayd": seed LOG SU CO dinh dang rieng + luong nhieu nen lanh tinh,
-# wazuh-agent day /var/log/xpay/transactions.log ve siem. Token ACID (vi VIP cfo_<so>) va TXID (ma rut
-# tien TX#<so>) ca nhan hoa qua RAND_REPLACE. Grading doc lai tu log de doi chieu findings.
 PW="$1"
 S(){ echo "$PW" | sudo -S "$@"; }
 
-# ===== 1) analyst cho DEFENDER SSH sang dieu tra =====
 S useradd -m -s /bin/bash analyst 2>/dev/null
 S bash -c 'echo "analyst:analyst" | chpasswd'
 S usermod -aG sudo analyst 2>/dev/null
 
-# ===== 2) Thu muc cau hinh xpay + danh sach tai khoan bi khoa (SV them cfo_<so> vao day o Pha 3) =====
 S mkdir -p /etc/xpay
 S bash -c 'cat > /etc/xpay/locked_accounts <<EOF
 # Danh sach tai khoan bi khoa (moi dong 1 username). Them cfo_<so> vao day de khoa vi VIP bi chiem.

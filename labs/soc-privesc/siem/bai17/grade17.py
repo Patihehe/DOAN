@@ -1,22 +1,11 @@
 #!/usr/bin/env python3
-# ============================================================================
-# grade17.py - cham phan "luat" va tinh dap an "ban do phu" cua Bai 17. Chay tren siem (root).
-#
-#   grade17.py rules   phat lai TAP KIEM TRA AN voi luat dang nap -> /root/.bai17/rules.txt
-#                      (chay boi grade-bai17.service moi khi local_rules.xml / lists doi;
-#                       prestop goi lai neu ket qua cu khong khop sha luat hien tai)
-#   grade17.py cover   tinh GT_COVER_0..6 tu alerts.json (luat NGUYEN TRANG, level >= 10)
-#   grade17.py print   in ket qua (dung trong prestop)
-#
-# Nguong (kich ban 6.4): moi luat recall = 100% (FN = 0) va FP <= 1 tren tap an.
-# ============================================================================
 import fcntl, hashlib, json, os, re, subprocess, sys, time
 import xml.etree.ElementTree as ET
 
 HERE = "/home/ubuntu/bai17"
 sys.path.insert(0, os.path.join(HERE, "lib"))
-import replay  # noqa: E402
-from wzapi import Wazuh, WazuhError  # noqa: E402
+import replay
+from wzapi import Wazuh, WazuhError
 
 ST = "/root/.bai17"
 RULES = "/var/ossec/etc/rules/local_rules.xml"
@@ -25,7 +14,7 @@ RANGES = {"l1": (100270, 100279), "l2": (100280, 100289), "l3": (100290, 100299)
 STUDENT_LO, STUDENT_HI = 100270, 100299
 ATTACKER = "172.20.0.5"
 DESIGN = "0000010"
-L1_MIN_TIMEFRAME = 600          # >= do dai dot do rai cham (kich ban 6.4)
+L1_MIN_TIMEFRAME = 600
 TOOL_USER, TOOL_PASS = "soc-tool", "Soc.Tool.2026!"
 
 
@@ -105,7 +94,7 @@ def wait_rules_loaded(wait=300):
         mt = max((os.path.getmtime(f) for f in files if os.path.exists(f)), default=0)
         st = analysisd_started()
         if st and st > mt:
-            if time.time() - st < 30:          # vua khoi dong -> cho nap xong ruleset
+            if time.time() - st < 30:
                 time.sleep(10)
             return True
         time.sleep(5)
@@ -115,14 +104,14 @@ def wait_rules_loaded(wait=300):
 def do_rules(settle=20):
     os.makedirs(ST, exist_ok=True)
     lockf = open(os.path.join(ST, ".lock"), "w")
-    fcntl.flock(lockf, fcntl.LOCK_EX)          # tranh 2 lan cham chong nhau
-    time.sleep(settle)                         # cho kiem-thu-luat nap xong + restart
+    fcntl.flock(lockf, fcntl.LOCK_EX)
+    time.sleep(settle)
     wait_rules_loaded()
     sha = rules_sha()
     api = Wazuh("https://127.0.0.1:55000", TOOL_USER, TOOL_PASS)
     out = ["RULES_SHA=%s" % sha, "GRADED_AT=%s" % time.strftime("%H:%M:%S")]
     try:
-        for i in range(24):                      # API len cham sau restart (HTTP 500 / tu choi ket noi)
+        for i in range(24):
             try:
                 api.login()
                 break
@@ -132,7 +121,7 @@ def do_rules(settle=20):
                 time.sleep(5)
         wait_analysisd(api)
         res = replay.run(replay.ApiEngine(api), replay.load_set(os.path.join(ST, "hidden.jsonl")), RANGES)
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:
         out.append("GRADE_ERROR=%s" % str(e)[:120].replace("\n", " "))
         write_atomic(os.path.join(ST, "rules.txt"), "\n".join(out) + "\n")
         return
@@ -147,7 +136,6 @@ def do_rules(settle=20):
     write_atomic(os.path.join(ST, "rules.txt"), "\n".join(out) + "\n")
 
 
-# ---------------------------------------------------------------- ban do phu
 def _ts(a):
     t = a.get("timestamp", "")[:19]
     try:
@@ -193,7 +181,6 @@ def do_cover():
                     pass
     except OSError:
         pass
-    # moc cat: 2 phut sau khi ke tan cong quay lai (giai doan 6) -> bo qua hanh dong cua SV ve sau
     t6 = [_ts(a) for a in alerts if stage_of(a) == 6]
     cutoff = (min(t6) + 120) if t6 else None
     seen = [False] * 7

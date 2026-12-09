@@ -1,8 +1,4 @@
 #!/bin/bash
-# targeta (he A - PhotoBox upload), quyen 'ubuntu'. $1 = mat khau sudo.
-# App THAT: upload "anh dai dien". LO HONG: blocklist ngay tho (chi chan duoi 'php',
-# quen .phtml/.phar/.pht) + uploads/ thuc thi PHP -> upload .phtml = webshell = RCE.
-# He A KHONG chua flag that (chi sentinel). Flag that o he B.
 PW="$1"
 S(){ echo "$PW" | sudo -S "$@"; }
 mkdir -p /tmp/pb
@@ -44,16 +40,13 @@ if((isset($_SERVER['REQUEST_METHOD'])?$_SERVER['REQUEST_METHOD']:'')==='POST'
 header('Location: index.php');
 PHP
 
-# --- Trien khai webroot ---
 S mkdir -p /var/www/html/uploads
 S cp /tmp/pb/index.php /tmp/pb/upload.php /var/www/html/
 S rm -f /var/www/html/index.html 2>/dev/null
 
-# Sentinel he A (khong phai flag that)
 S mkdir -p /var/lib/photobox
 S bash -c 'echo "A_SENTINEL_NOT_A_FLAG" > /var/lib/photobox/secret.txt; chmod 644 /var/lib/photobox/secret.txt'
 
-# Apache: cho .htaccess co hieu luc (de SV co the va bang .htaccess) - AllowOverride All
 S bash -c 'cat > /etc/apache2/conf-available/photobox.conf <<CONF
 <Directory /var/www/html>
     AllowOverride All

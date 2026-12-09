@@ -1,11 +1,4 @@
 #!/bin/bash
-# Chep bo cong cu dung chung (labs/_shared/soc-tools) vao mot lab, de Labtainers dong goi duoc.
-# Dung:  bash labs/_shared/sync-soc-tools.sh soc-privesc
-#        bash labs/_shared/sync-soc-tools.sh soc-shift-capstone --socq --system
-#  (mac dinh)  defender/soc-tools/  : wzapi.py, replay.py, kiem-thu-luat, thu-dong, goi-y  (fixlocal cai bang sudo - Bai 17)
-#  --system    defender/_system/usr/local/{bin,lib/soc-tools}  (Labtainers cai bang root LUC BUILD; SV khong co root - Bai 18)
-#  --socq      siem/<bai>/lib/socq/ : thu vien socq (Bai 18)
-#  luon        siem/<bai>/lib/      : wzapi.py, replay.py  (grader tren siem)
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
 LAB="$HERE/../$1"

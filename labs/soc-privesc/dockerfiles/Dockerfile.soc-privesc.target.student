@@ -1,10 +1,5 @@
-#
-# Labtainer Dockerfile - target (2 lo hong leo quyen + Wazuh agent)
-#
 ARG registry
-# Base co openssh-server (sshd) + rsyslog -> emp<EMPNUM>/analyst SSH duoc
 FROM $registry/labtainer.network.ssh
-#
 ARG lab
 ARG labdir
 ARG imagedir
@@ -15,49 +10,33 @@ ARG version
 LABEL version=$version
 ENV APT_SOURCE $apt_source
 RUN /usr/bin/apt-source.sh
-#
-# === Dong bo mui gio voi VM (ICT = UTC+7). Doi TZ neu VM dung mui gio khac ===
 ENV TZ=Asia/Ho_Chi_Minh
 RUN DEBIAN_FRONTEND=noninteractive apt-get update && apt-get install -y --no-install-recommends tzdata \
     && ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo "$TZ" > /etc/timezone \
     && rm -rf /var/lib/apt/lists/* || true
-#
-# Cho prestop doc sudoers (440 root) khong mat khau
 RUN echo '%sudo ALL=(ALL) NOPASSWD: /usr/bin/grep, /bin/grep, /usr/bin/cat, /bin/cat, /sbin/iptables, /usr/sbin/iptables, /usr/sbin/sshd -T' > /etc/sudoers.d/labtainer-pe \
     && chmod 440 /etc/sudoers.d/labtainer-pe
-#
-# Dam bao co sudo, findutils (find), mawk (awk), iptables (containment A3), cron (persistence B4)
 RUN apt-get update && apt-get install -y --no-install-recommends sudo findutils mawk iptables cron \
     && rm -rf /var/lib/apt/lists/* || true
 RUN systemctl enable cron 2>/dev/null || true
-#
-# Bai 17: setcap/getcap (H1), trinh thong dich (H1: python3/perl), trinh soan thao/xem file (H2),
-# openssl/coreutils (mat khau ngau nhien cho tai khoan moi)
 RUN apt-get update && apt-get install -y --no-install-recommends libcap2-bin perl python3 vim-tiny nano less \
     && rm -rf /var/lib/apt/lists/* || true
 RUN [ -e /usr/bin/vim ] || ln -s /usr/bin/vim.tiny /usr/bin/vim
-#
-# --- Wazuh agent (bake, tro ve manager 172.20.0.20) ---
 RUN apt-get update && apt-get install -y --no-install-recommends apt-transport-https ca-certificates curl gnupg && rm -rf /var/lib/apt/lists/*
 RUN curl -s https://packages.wazuh.com/key/GPG-KEY-WAZUH | gpg --no-default-keyring --keyring gnupg-ring:/usr/share/keyrings/wazuh.gpg --import \
     && chmod 644 /usr/share/keyrings/wazuh.gpg
 RUN echo "deb [signed-by=/usr/share/keyrings/wazuh.gpg] https://packages.wazuh.com/4.x/apt/ stable main" > /etc/apt/sources.list.d/wazuh.list
 RUN apt-get update && WAZUH_MANAGER="172.20.0.20" apt-get install -y wazuh-agent && rm -rf /var/lib/apt/lists/*
 RUN systemctl enable wazuh-agent
-#
 ADD $labdir/$imagedir/sys_tar/sys.tar /
 ADD $labdir/sys_$lab.tar.gz /
-#
 RUN useradd -ms /bin/bash $user_name
 RUN echo "$user_name:$password" | chpasswd
 RUN adduser $user_name sudo
-#
 USER $user_name
 ENV HOME /home/$user_name
-#
 ADD $labdir/$imagedir/home_tar/home.tar $HOME
 RUN rm -f $HOME/home.tar
 ADD $labdir/$lab.tar.gz $HOME
-#
 USER root
 CMD ["/bin/bash", "-c", "exec /sbin/init --log-target=journal 3>&1"]
