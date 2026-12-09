@@ -1,0 +1,5 @@
+Bai 5 (Chang 1) - Dieu tra tan cong web (SQL Injection) & Ung pho WAF.
+Mot ke tan cong (an) ban payload SQLi vao web app cua Cong ty X, da exfil du lieu nhay cam.
+Nhiem vu: DIEU TRA qua SIEM/web-log (ghi phieu 5 cau: IP, endpoint, tham so, bang bi rut,
+gia tri secret bi lo) roi UNG PHO: bat ModSecurity (WAF) va viet rule chan SQLi ma KHONG
+chan nham traffic hop le. Duong ong Wazuh THAT (agent -> manager -> dashboard).

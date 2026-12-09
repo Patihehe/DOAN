@@ -1,0 +1,132 @@
+#!/bin/bash
+# Chup trang thai target luc checkwork/stoplab -> prestop.stdout (cham diem IR).
+# QUAN TRONG: chi in CO (presence flag) / OK, KHONG in ten tai khoan ca nhan hoa, IOC,
+# hay gio that -> tranh sinh vien doc prestop.stdout de chep dap an.
+trap "echo Timed out; exit" SIGTERM
+
+# Chi giu DUY NHAT ban chup moi nhat (tranh grader doc nham ban cu truoc khi co su co).
+ls -t /home/ubuntu/.local/result/prestop.stdout.* 2>/dev/null | tail -n +2 | xargs -r rm -f 2>/dev/null
+
+echo "PRESTOP_MARKER"
+
+# Ground-truth (ten ca nhan hoa + gio that) - chi root doc, KHONG in ra
+TACCT=$(sudo -n grep '^ACCT=' /root/.soc_truth 2>/dev/null | cut -d= -f2)
+TBD=$(sudo -n grep '^BACKDOOR=' /root/.soc_truth 2>/dev/null | cut -d= -f2)
+
+# ================= HIEN TRANG MAY (cham eradication/containment) =================
+# --- Leo quyen 1: /usr/bin/find con SUID? ---
+# (sua loi: stat %a cua file thuong la 3 chu so, vd 755 -> mau 7* bat nham; dung test -u/-g)
+{ [ -u /usr/bin/find ] || [ -g /usr/bin/find ]; } && echo "SUID_VULN_PRESENT"
+# --- Leo quyen 2: con sudo NOPASSWD cho tai khoan bi chiem? ---
+sudo -n grep -rhiE 'NOPASSWD' /etc/sudoers /etc/sudoers.d 2>/dev/null | grep -qi "$TACCT" && echo "SUDO_VULN_PRESENT"
+# --- Persistence lop 1: con tai khoan UID 0 la (backdoor)? ---
+awk -F: '($3==0 && $1!="root"){f=1} END{if(f) print "UID0USER_PRESENT"}' /etc/passwd 2>/dev/null
+# --- Persistence lop 2: SSH key la trong /root/.ssh/authorized_keys? ---
+sudo -n grep -q 'backdoor@attacker' /root/.ssh/authorized_keys 2>/dev/null && echo "SSHKEY_PRESENT"
+# --- Persistence lop 3: SUID backdoor an? ---
+{ [ -u /usr/local/bin/.dbus-cache ] || [ -g /usr/local/bin/.dbus-cache ]; } && echo "SUIDBD_PRESENT"
+# --- Persistence lop 4: cronjob doc? ---
+[ -f /etc/cron.d/sysbackup ] && echo "CRONBD_PRESENT"
+# --- Foothold: tai khoan bi chiem con dang nhap duoc? (shadow chua bi khoa) ---
+SH=$(sudo -n grep "^$TACCT:" /etc/shadow 2>/dev/null | cut -d: -f2)
+case "$SH" in ""|"!"*|"*"*) : ;; *) echo "FOOTHOLD_OPEN";; esac
+# --- Containment: da chan IP ke tan cong bang iptables chua? ---
+sudo -n iptables -S 2>/dev/null | grep -qE '172\.20\.0\.5(/32)?.*-j (DROP|REJECT)' && echo "CONTAINED"
+
+# ================= BAO CAO IOC CUA ANALYST (so khop ground-truth, chi in OK) =================
+F=/home/analyst/findings.txt
+# VECTOR1 phai neu DUNG co che: 'find' VA dau hieu SUID (suid/4000/u+s)
+V1=$(grep -i '^VECTOR1=' "$F" 2>/dev/null)
+echo "$V1" | grep -qi 'find' && echo "$V1" | grep -qiE 'suid|4000|u\+s|u\-s' && echo "REP_V1_OK"
+# VECTOR2 phai neu DUNG co che: 'awk' VA 'sudo'
+V2=$(grep -i '^VECTOR2=' "$F" 2>/dev/null)
+echo "$V2" | grep -qi 'awk' && echo "$V2" | grep -qi 'sudo' && echo "REP_V2_OK"
+# Tai khoan + backdoor: khop ground-truth ca nhan hoa (chong chep)
+[ -n "$TACCT" ] && grep '^COMPROMISED=' "$F" 2>/dev/null | grep -q "$TACCT" && echo "REP_ACCT_OK"
+[ -n "$TBD" ]   && grep '^BACKDOOR='    "$F" 2>/dev/null | grep -q "$TBD"   && echo "REP_BD_OK"
+grep '^IP_KE_TAN_CONG=' "$F" 2>/dev/null | grep -q '172.20.0.5' && echo "REP_IP_OK"
+
+# ================= TIMELINE (A2): so khop GIO THUC TE trong auth.log (dung sai +-1 phut) =================
+AL=/var/log/auth.log
+gt_time(){ sudo -n grep -aE "$1" "$AL" 2>/dev/null | grep -oE '[0-9]{2}:[0-9]{2}:[0-9]{2}' | head -1 | cut -c1-5; }
+GT_A=$(gt_time "Accepted .*for $TACCT .*172\.20\.0\.5")
+GT_E=$(gt_time "sudo:.*$TACCT .*COMMAND=/usr/bin/awk")
+GT_P=$(gt_time "new user: name=$TBD")
+A=$(grep '^TIME_ACCESS='     "$F" 2>/dev/null | cut -d= -f2- | tr -d ' ')
+E=$(grep '^TIME_ESCALATION=' "$F" 2>/dev/null | cut -d= -f2- | tr -d ' ')
+P=$(grep '^TIME_PERSIST='    "$F" 2>/dev/null | cut -d= -f2- | tr -d ' ')
+to_min(){ local hh=${1%%:*} mm=${1##*:}; case "$hh$mm" in ""|*[!0-9]*) return 1;; esac; echo $((10#$hh*60 + 10#$mm)); }
+close(){ local s g d; s=$(to_min "$1") || return 1; g=$(to_min "$2") || return 1; d=$(( s>g ? s-g : g-s )); [ "$d" -le 1 ]; }
+close "$A" "$GT_A" && echo "TIME_ACCESS_OK"
+close "$E" "$GT_E" && echo "TIME_ESC_OK"
+close "$P" "$GT_P" && echo "TIME_PERSIST_OK"
+# Timeline dat khi CA 3 moc khop gio that VA dung thu tu (access <= escalation <= persist)
+if close "$A" "$GT_A" && close "$E" "$GT_E" && close "$P" "$GT_P"; then
+  am=$(to_min "$A"); em=$(to_min "$E"); pm=$(to_min "$P")
+  [ "$am" -le "$em" ] && [ "$em" -le "$pm" ] && echo "TIMELINE_OK"
+fi
+
+# ######################################################################################
+# ===================== BAI 17 - KHOI CHAM MO RONG (noi them, khong sua khoi goc) =====================
+# Van chi in CO/OK - khong in ten, gio, ten file.
+# ######################################################################################
+gt(){ sudo -n grep "^$1=" /root/.soc_truth 2>/dev/null | head -1 | cut -d= -f2-; }
+fv(){ grep "^$1=" "$F" 2>/dev/null | head -1 | cut -d= -f2- | tr -d ' \r'; }
+N_SPRAY=$(gt N_SPRAY); CRED_FILE=$(gt CRED_FILE); CRED_TIME=$(gt CRED_TIME)
+
+# ---- 4 moc moi (gio that) ----
+GT_S=$(gt_time "Failed password for .* from 172\.20\.0\.5 ")
+GT_D=$(gt_time "sudo: *$TACCT : .*COMMAND=list")
+GT_C="$CRED_TIME"
+GT_R=$(gt_time "Accepted publickey for root from 172\.20\.0\.5 ")
+S=$(fv TIME_SPRAY); D=$(fv TIME_DISCOVERY); C=$(fv TIME_CRED); RE=$(fv TIME_REENTRY)
+n=0
+close "$A" "$GT_A" && n=$((n+1))
+close "$E" "$GT_E" && n=$((n+1))
+close "$P" "$GT_P" && n=$((n+1))
+close "$S" "$GT_S" && { n=$((n+1)); echo "TIME_SPRAY_OK"; }
+close "$D" "$GT_D" && { n=$((n+1)); echo "TIME_DISC_OK"; }
+close "$C" "$GT_C" && { n=$((n+1)); echo "TIME_CRED_OK"; }
+close "$RE" "$GT_R" && { n=$((n+1)); echo "TIME_REENTRY_OK"; }
+# Thu tu: cac moc DA DIEN phai khong giam theo dung trinh tu tan cong
+ord_ok=1; prev=-1
+for v in "$S" "$A" "$D" "$E" "$C" "$P" "$RE"; do
+  m=$(to_min "$v") || continue
+  [ "$m" -lt "$prev" ] && ord_ok=0
+  prev=$m
+done
+[ "$n" -ge 6 ] && [ "$ord_ok" -eq 1 ] && echo "TIMELINE_FULL_OK"
+
+# ---- Pham vi dot do mat khau ----
+[ -n "$N_SPRAY" ] && [ "$(fv SO_TAI_KHOAN_BI_DO)" = "$N_SPRAY" ] && echo "SPRAY_N_OK"
+
+# ---- MITRE (chap nhan T1110 / 1110 / T1110.003) ----
+mnorm(){ echo "$1" | tr 'a-z' 'A-Z' | sed 's/^T//; s/\..*//' | tr -dc '0-9'; }
+mc=0
+[ "$(mnorm "$(fv MITRE_SPRAY)")" = "1110" ]      && mc=$((mc+1))
+[ "$(mnorm "$(fv MITRE_ESCALATION)")" = "1548" ] && mc=$((mc+1))
+[ "$(mnorm "$(fv MITRE_CRED)")" = "1003" ]       && mc=$((mc+1))
+[ "$(mnorm "$(fv MITRE_PERSIST)")" = "1136" ]    && mc=$((mc+1))
+[ "$(mnorm "$(fv MITRE_REENTRY)")" = "1021" ]    && mc=$((mc+1))
+[ "$mc" -ge 4 ] && echo "MITRE_OK"
+
+# ---- Ban do phu (y do thiet ke; siem xac nhan bang COVER_DESIGN_OK) ----
+cc=0; i=0
+for want in 0 0 0 0 0 1 0; do
+  [ "$(fv COVER_$i)" = "$want" ] && cc=$((cc+1)); i=$((i+1))
+done
+[ "$cc" -ge 6 ] && echo "COVER_OK"
+
+# ---- Hardening ----
+getcap -r /usr/local/bin /usr/local/sbin /usr/bin /usr/sbin /bin /sbin /opt 2>/dev/null | grep -q 'cap_setuid' \
+  || echo "HARDEN_CAP_OK"
+DEPL=$(sudo -n grep -rhv '^[[:space:]]*#' /etc/sudoers /etc/sudoers.d 2>/dev/null | grep -E '^[[:space:]]*deploy[[:space:]]')
+echo "$DEPL" | grep -qE '(/|[[:space:]])(vim|vi|vim\.tiny|nano|less|more|view)([[:space:],]|$)' || echo "HARDEN_SUDO_OK"
+echo "$DEPL" | grep -q 'restart nginx' && echo "$DEPL" | grep -q 'restart cron' && echo "DEPLOY_SUDO_INTACT"
+sudo -n /usr/sbin/sshd -T 2>/dev/null | grep -qi '^permitrootlogin no' && echo "HARDEN_SSH_OK"
+
+# ---- Tao tac ke tan cong de lai (ban chep /etc/shadow) ----
+[ -n "$CRED_FILE" ] && [ -e "$CRED_FILE" ] && echo "SHADOW_COPY_PRESENT"
+[ -n "$CRED_FILE" ] && echo "CRED_GT_PRESENT"
+
+exit 0

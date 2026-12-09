@@ -1,0 +1,5 @@
+SOC Lab - Bai 17: Dieu tra su co da giai doan & bao cao IR (Incident Response).
+May chu SSH target bi chiem quyen root qua chuoi 7 giai doan (do mat khau rai cham -> truy cap
+-> trinh sat -> leo quyen -> chep /etc/shadow -> cai persistence -> quay lai bang SSH key).
+Wazuh chi thay 1 canh bao. Nhiem vu: dung timeline toan canh, cach ly, go sach, lap ban do
+phu phat hien, viet 3 luat lap lo hong, hardening chu dong va viet bao cao IR.

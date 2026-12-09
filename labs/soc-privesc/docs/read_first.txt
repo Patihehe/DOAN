@@ -1,0 +1,137 @@
+================================================================================
+ SOC LAB - BAI 17: DIEU TRA SU CO DA GIAI DOAN & BAO CAO IR (soc-privesc)
+================================================================================
+
+1. TONG QUAN (OVERVIEW)
+--------------------------------------------------------------------------------
+May chu SSH 'target' cua Cong ty X vua bi chiem quyen root tu mot may noi bo da nam
+trong tay nhom APT (172.20.0.5). Wazuh chi ghi duoc MOT canh bao dang chu y. Cac buoc
+con lai cua ke tan cong, truoc va sau canh bao do, chua ai thay.
+
+Ban chu tri vu viec: dung lai TOAN BO chuoi tan cong, cach ly, go sach, dong ca nhung
+lo hong CUNG LOAI chua bi khai thac, viet luat de lan sau SIEM thay nhung buoc no da bo
+lo, va viet bao cao su co cho ban giam doc.
+
+Moi sinh vien co ten tai khoan, so tai khoan bi do, ten file, diem yeu va tap kiem tra
+luat KHAC NHAU. Ban phai tu dieu tra tren he thong CUA MINH.
+
+2. MUC TIEU HOC TAP (OBJECTIVES)
+--------------------------------------------------------------------------------
+Sau bai nay, ban co the:
+  - Tu MOT canh bao, lui ve truoc va tien ve sau de dung timeline TOAN CANH cua su co.
+  - Xac dinh pham vi: ke tan cong vao bang gi, da lay gi di, da dung cua sau chua.
+  - Cach ly truoc, go bo sau; don ca tao tac ke tan cong de lai.
+  - Lap BAN DO PHU phat hien: giai doan nao SIEM thay, giai doan nao khong.
+  - Viet 3 luat lap lo hong phat hien va kiem chung bang tap du lieu co nhan.
+  - Hardening chu dong: tim va dong cac duong leo quyen/duy tri CUNG LOAI.
+  - Viet bao cao IR theo khung NIST SP 800-61.
+
+3. KIEN THUC NEN (BACKGROUND)
+--------------------------------------------------------------------------------
+* Vong doi IR (NIST SP 800-61): chuan bi -> phat hien & phan tich -> ngan chan, loai bo,
+  khoi phuc -> hoat dong sau su co (bai hoc). Cach ly TRUOC de "cam mau".
+* Canh bao dau tien hiem khi la buoc dau tien: SIEM thuong chi bat duoc giai doan giua
+  hoac cuoi. Dieu tra phai lui lai trong log de tim cach ke tan cong vao.
+* Do mat khau "rai cham": 1 mat khau, nhieu tai khoan, moi lan cach nhau xa -> moi tai
+  khoan chi loi 1 lan va tan suat thap. Luat brute-force dem theo cua so ngan se khong thay.
+* Leo quyen qua chuong trinh hop le: nhieu chuong trinh pho bien (trinh soan thao, trinh
+  xem file, ngon ngu kich ban) co the mo shell. Neu chung chay bang sudo hoac mang quyen dac
+  biet thi shell do la shell root. Tham khao offline: ~/tai-lieu/gtfobins-sudo.txt
+* Linux capabilities: cap TUNG quyen root rieng le cho mot file thuc thi - mot co che leo
+  quyen NGOAI bit SUID.
+* sshd co tuy chon rieng cho dang nhap cua root. Xoa khoa la chua du neu lan sau ke tan
+  cong cai khoa khac.
+* Wazuh: luat tan suat (frequency/timeframe, same_* / different_*), CDB list (lookup),
+  ngoai le bang luat con level 0, MITRE ATT&CK.
+* Ban do phu phat hien: doi chieu tung giai doan cua su co voi viec SIEM co canh bao hay
+  khong -> danh sach viec cho Detection Engineering.
+
+4. MOI TRUONG & SO DO (TOPOLOGY)
+--------------------------------------------------------------------------------
+  attacker (172.20.0.5,  AN)  ke tan cong
+  target   (172.20.0.10)      may bi xam nhap; co Wazuh agent + giam sat toan ven file
+  siem     (172.20.0.20, AN)  Wazuh - dashboard https://172.20.0.20
+  defender (172.20.0.30)      tram cua ban: Firefox + terminal + cong cu luat
+
+  Dashboard:  tai khoan admin - mat khau: chay  cat /etc/soc-tools/dashboard.txt  tren defender
+  Ung pho:    ssh analyst@target   (mat khau: analyst) - phieu: /home/analyst/findings.txt
+  Cong cu tren defender:
+    thu-dong "<dong log>"   chay 1 dong log qua Wazuh voi luat dang nap
+    kiem-thu-luat           nap luat ~/luat/ + CDB list, phat lai tap ~/dev/, in P/R
+    goi-y <pha> <cap>       goi y cap 2, 3 (cap 1 nam ngay trong tai lieu nay)
+  Tai lieu: ~/sudo-da-duyet.csv, ~/admin-hosts.csv, ~/tai-lieu/
+
+  *** DAU HIEU BAT DAU CA: chuoi tan cong mat ~22-28 phut ke tu khi khoi dong lab.
+      Tren target:   cat /var/run/soc-ca-truc
+      Khi file nay CO NOI DUNG, su co da xay ra xong va ca truc cua ban bat dau.
+      Trong luc cho: doc tai lieu nay va ~/tai-lieu/. ***
+
+5. NHIEM VU (TASKS)
+--------------------------------------------------------------------------------
+--- Pha 1: THAY - Nhan vu viec ---
+  Muc tieu: nam "cai duoi" cua su co.
+  - Tren dashboard, tim canh bao muc cao duy nhat; ghi may, gio, chu the.
+  - TRUOC khi dieu tra, ghi du doan vao ~/du-doan.txt (SO_GIAI_DOAN, SO_CANH_BAO).
+    Khong cham dung sai.
+  - Dien TRUOC_B, TRUOC_C trong ~/khao-sat.txt.
+  Goi y cap 1: canh bao ban co la CAI DUOI. Hoi: "ngay truoc do la gi?", "ngay sau do la gi?"
+
+--- Pha 2: HIEU - Cach ly, dung timeline, go bo ---
+  Task 2.1 - Cach ly: cat kha nang ke tan cong quay lai qua mang, TRUOC khi don dep.
+    Cau hoi chieu sau: cach ly co lam dung MOI thu ke tan cong da cai khong? Thu gi van
+    chay duoc ma khong can mang?
+  Task 2.2 - Timeline toan canh: dien /home/analyst/findings.txt (khoi goc + khoi MO RONG).
+    - Lui ve truoc: ke tan cong co mat khau tu dau? Bat dau tu luc nao?
+    - Tien ve sau: cua sau da duoc DUNG chua? Lay gi di?
+    - Gio ghi HH:MM, khop gio that trong log (dung sai +-1 phut), dung thu tu.
+    Cau hoi chieu sau: vi sao CHINH tai khoan do bi chiem, trong khi nhieu tai khoan khac
+    bi thu cung luc?
+  Task 2.3 - Go bo: hai duong leo quyen, MOI lop persistence, khoa tai khoan bi chiem, va
+    don MOI tao tac ke tan cong de lai - ke ca du lieu da bi chep ra.
+  Goi y cap 1: lay duoc mat khau bang cach nao do TRUOC khi dang nhap thanh cong. Cai cua
+  sau roi thi se dung.
+  Tu kiem chung: checkwork.
+
+--- Pha 3: BAT - Ban do phu va luat lap lo hong ---
+  Task 3.1 - Ban do phu: dien COVER_0..COVER_6 trong findings.txt: voi bo luat NGUYEN TRANG
+    (truoc khi ban nap gi), moi giai doan co canh bao level >= 10 khong (1/0)?
+  Task 3.2 - Viet 3 luat trong ~/luat/local_rules.xml (dai ID ghi san trong file):
+    L1  Tu MOT IP, dang nhap that bai tren NHIEU tai khoan khac nhau trong cua so DAI.
+    L2  sudo chay chuong trinh thoat duoc shell (CDB list), tru CAP user-lenh da duyet
+        trong ~/sudo-da-duyet.csv. Lab tach san duong dan chuong trinh vao truong
+        sudo.program (xem bang thu-dong).
+    L3  root dang nhap SSH thanh cong tu IP KHONG thuoc may chu quan tri con hieu luc
+        (~/admin-hosts.csv).
+    Rang buoc: level >= 10, co <mitre>, ngoai le dua tren truong va danh muc co can cu.
+    Kiem thu: kiem-thu-luat (tap ~/dev/). Bai duoc cham tren tap kiem tra AN khac tap nay:
+    dung liet ke dung tung gia tri thay trong tap phat trien.
+  Cau hoi chieu sau: luat L1 cua ban co phan biet duoc "1 nguoi go nham 3 lan" voi
+  "1 IP thu 12 tai khoan, moi tai khoan 1 lan" khong? Truong nao lam nen khac biet?
+  Goi y cap 1: luat dang nap sau lan kiem-thu-luat cuoi chinh la bai nop.
+
+--- Pha 4: TINH CHINH - Hardening chu dong ---
+  Muc tieu: dong cac duong ke tan cong CHUA kip dung. Checklist ra soat:
+    - Moi cach mot chuong trinh chay voi quyen cao hon nguoi goi - KHONG CHI bit SUID.
+    - Moi quy tac sudo cua MOI user, doi chieu ~/sudo-da-duyet.csv.
+    - Cau hinh dang nhap tu xa cua tai khoan dac quyen.
+  Rang buoc: KHONG pha quyen hop le (quyen da duyet cua deploy phai con); KHONG tu khoa
+  minh khoi may.
+  Ghi moi thay doi vao ~/hardening.txt: diem yeu | vi sao nguy hiem | da lam gi | kiem chung.
+  Goi y cap 1: va dung lo da bi chui la go bo; hardening la tim nhung lo CUNG LOAI.
+
+--- Pha 5: Bao cao IR & phan tu ---
+  - ~/bao-cao-ir.md theo khung co san (GV cham tay).
+  - ~/phan-tu.txt: so du-doan.txt voi timeline va ban do phu that.
+  - Dien SAU_B, SAU_C trong ~/khao-sat.txt.
+
+6. NOP BAI (SUBMISSION)
+--------------------------------------------------------------------------------
+  checkwork -> tu kiem tra ;  stoplab -> nop bai.
+  Muc cham chinh:
+    incident_resolved, reported_iocs, timeline_reconstructed, contained, suid_fixed,
+    sudo_fixed, persistence_removed, foothold_locked   (phan goc)
+    timeline_full, spray_scope, mitre_ok, coverage_ok, rule_l1_ok, rule_l2_ok,
+    rule_l3_ok, hardening_ok, artifact_removed          (phan mo rong)
+  DAT BAI 17: bai17_pass = Y.
+  Luu y: checkwork chi cham VIEC BAN LAM. Luat duoc cham lai moi khi ban chay kiem-thu-luat
+  (doi ~30 giay roi moi checkwork).

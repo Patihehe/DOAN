@@ -30,14 +30,16 @@ Mỗi bước phải **chạy được + chấm điểm được** trước khi 
       Wazuh tự cài trên siem lúc first-boot → chỉ `labtainer soc-ssh-defense` là cả SOC tự lên.
 - [x] **Bước 3 — Tách `defender`:** ✅ HOÀN THÀNH. Container `defender` (base firefox3)
       xem dashboard Wazuh bằng Firefox → **đủ kiến trúc 4 container chạy thật trên VM**.
-- [ ] **Bước 4 — Mở rộng kịch bản:** SQLi/WAF, Path traversal/Snort,
-      Reverse shell/persistence → rồi kịch bản Hybrid "Patch & Pwn".
+- [x] **Bước 4 — Mở rộng kịch bản:** ✅ ĐÃ CÓ **5 lab** chạy & chấm điểm được —
+      `soc-ssh-defense`, `soc-sqli-waf`, `soc-threathunt`, `soc-privesc`, `soc-patch-pwn`.
+- [x] **Tối ưu dung lượng:** ✅ mọi `siem` dùng chung ảnh nền `soc-wazuh` (tiết kiệm ~15.9GB/lab) —
+      xem [docs/huong-dan-toi-uu-dung-luong.md](docs/huong-dan-toi-uu-dung-luong.md).
 
 ## Danh mục kịch bản (theo gợi ý của thầy)
 
 **Nhóm 1 — Dò quét & truy cập trái phép (mạng/hệ thống)**
-1. SSH/FTP brute-force → chặn bằng iptables/Fail2ban  ✅ (lab `soc-ssh-defense`)
-2. SYN flood/DDoS nhỏ → rate limiting (iptables/sysctl)  ✅ (lab `soc-ddos`, clone từ lab 1 — chứng minh tái sử dụng)
+1. SSH brute-force → chặn bằng iptables  ✅ `soc-ssh-defense`
+2. SYN flood/DDoS nhỏ → rate limiting (iptables/sysctl)  ⏳ dự kiến
 
 **Nhóm 2 — Ứng dụng web (L7)**
 3. SQL Injection tự động → viết rule ModSecurity (WAF)
@@ -47,7 +49,9 @@ Mỗi bước phải **chạy được + chấm điểm được** trước khi 
 5. Persistence & reverse shell → threat hunting, kill process, xóa cronjob
 6. DNS Tunneling / Data Exfiltration → chặn DNS C2, diệt tiến trình exfil, bảo vệ file nhạy cảm  ✅ (lab `soc-dns-exfil`)
 
-**Hybrid — "Patch & Pwn"** (50% phòng thủ + 50% tấn công có kiểm soát)
+**Hybrid — "Patch & Pwn"** (50% phòng thủ + 50% tấn công có kiểm soát)  ✅ `soc-patch-pwn` (NoteBox: UNION SQLi + Stored XSS)
+
+**Capstone — Ca trực mô phỏng** (triage + gom sự cố + viết luật khẩn dưới áp lực thời gian)  ✅ `soc-shift-capstone` (Bài 18, xem [docs/bai18-trien-khai.md](docs/bai18-trien-khai.md))
 
 ## Cấu trúc thư mục
 
