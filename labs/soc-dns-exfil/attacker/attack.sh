@@ -1,6 +1,6 @@
 #!/bin/bash
 # Rogue DNS C2 Listener tren attacker (172.20.0.5:53).
-# Cau hinh dnsmasq tra loi moi truy van *.attacker.com (gom exfil-<EXID>.attacker.com) ve 127.0.0.1
+# Cau hinh dnsmasq tra loi moi truy van *.exfil-EXID.attacker.com ve 127.0.0.1
 # va ghi log du lieu da danh cap vao /var/log/exfiltrated_data.log
 
 systemctl stop systemd-resolved 2>/dev/null || true

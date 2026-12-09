@@ -42,12 +42,12 @@ Mỗi bước phải **chạy được + chấm điểm được** trước khi 
 2. SYN flood/DDoS nhỏ → rate limiting (iptables/sysctl)  ⏳ dự kiến
 
 **Nhóm 2 — Ứng dụng web (L7)**
-3. SQL Injection tự động → viết rule ModSecurity (WAF)  ✅ `soc-sqli-waf`
-4. Quét thư mục & Path traversal → phân quyền + rule Snort (IDS)  ⏳ dự kiến
+3. SQL Injection tự động → viết rule ModSecurity (WAF)
+4. Quét thư mục & Path traversal → phân quyền + rule Snort (IDS)  ✅ (lab `soc-path-traversal`)
 
-**Nhóm 3 — Khai thác & mã độc (host-based)**
-5. Persistence & reverse shell → threat hunting, kill process, xóa cronjob  ✅ `soc-threathunt`
-6. Leo thang dac quyen → điều tra + hardening (IR)  ✅ `soc-privesc`
+**Nhóm 3 — Khai thác & mã độc / Rò rỉ dữ liệu (host & network)**
+5. Persistence & reverse shell → threat hunting, kill process, xóa cronjob
+6. DNS Tunneling / Data Exfiltration → chặn DNS C2, diệt tiến trình exfil, bảo vệ file nhạy cảm  ✅ (lab `soc-dns-exfil`)
 
 **Hybrid — "Patch & Pwn"** (50% phòng thủ + 50% tấn công có kiểm soát)  ✅ `soc-patch-pwn` (NoteBox: UNION SQLi + Stored XSS)
 
@@ -58,19 +58,19 @@ Mỗi bước phải **chạy được + chấm điểm được** trước khi 
 ```
 THI_DOAN/
 ├── README.md                  # File này
-├── docs/                      # Tài liệu kế hoạch, hướng dẫn, chuẩn chất lượng
-├── labs/                      # Các lab Labtainers + script (đồng bộ sang VM)
-│   ├── soc-ssh-defense/       # Lab 1 - SSH brute-force IR (bản mẫu)
-│   ├── soc-sqli-waf/          # SQLi + WAF (ModSecurity)
-│   ├── soc-threathunt/        # Reverse shell + threat hunting
-│   ├── soc-privesc/           # Leo thang dac quyen + IR
-│   ├── soc-patch-pwn/         # Hybrid "Patch & Pwn" (NoteBox)
-│   ├── soc-shift-capstone/    # Bài 18 - Ca trực mô phỏng (capstone)
-│   ├── _shared/               # Thư viện + công cụ dùng chung (socq, soc-tools, make-install.py)
-│   ├── make-soc-wazuh.sh      # Dựng ảnh nền Wazuh dùng chung
-│   ├── apply-shared-siem*.sh  # Chuyển siem sang ảnh chung
-│   └── optimize-disk.sh       # Dọn dung lượng VM
-└── templates/                 # start.config mẫu (tham khảo)
+├── docs/                      # Tài liệu kế hoạch, hướng dẫn
+├── labs/                      # Các lab Labtainers (đồng bộ sang VM)
+│   ├── soc-ssh-defense/       # Lab 1: SSH Brute-force & Persistence
+│   ├── soc-ddos/              # Lab 2: SYN Flood / DDoS Rate Limiting
+│   ├── soc-path-traversal/    # Lab 4: Quét thư mục & Path Traversal (Snort IDS)
+│   ├── soc-dns-exfil/         # Lab 5: DNS Tunneling & Data Exfiltration
+│   ├── install-soc-ssh-defense.sh    # Script cài đặt Lab 1
+│   ├── install-soc-ddos.sh           # Script cài đặt Lab 2
+│   ├── install-soc-path-traversal.sh # Script cài đặt Lab 4
+│   ├── install-soc-dns-exfil.sh      # Script cài đặt Lab 5
+│   ├── make-soc-wazuh.sh      # Script đóng gói Shared SIEM Image
+│   └── apply-shared-siem.sh   # Script chuyển đổi SIEM dùng chung
+└── templates/                 # start.config mẫu lấy từ lab có sẵn (tham khảo)
 ```
 
 ## Nguyên tắc an toàn (quan trọng)

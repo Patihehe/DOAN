@@ -1,5 +1,7 @@
 #!/bin/bash
-# soc-wazuh da cai san Wazuh. Quyen cac user Wazuh duoc khoi phuc o /entrypoint.sh (PID 1, TRUOC systemd),
-# nen o day KHONG chown gi (chown /var/lib luc dang chay se hong node.lock cua OpenSearch).
-# systemd tu khoi dong indexer/manager/filebeat/dashboard luc boot. (Da bake anh chung -> khong goi wazuh-setup.)
+# Lan khoi dong dau tren siem: tu cai Wazuh hoac khoi dong service tu image soc-wazuh.
+PW="$1"
+if [ ! -d /var/ossec ]; then
+  echo "$PW" | sudo -S nohup bash /home/ubuntu/wazuh-setup.sh >/dev/null 2>&1 &
+fi
 exit 0
