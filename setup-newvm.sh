@@ -22,7 +22,7 @@ set -eo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 LABS_SRC="$SCRIPT_DIR/labs"
-IMAGE_TAR="$SCRIPT_DIR/soc-wazuh.tar.gz"
+IMAGE_TAR=""
 LINK_MODE="copy"
 PREBUILD=0
 
@@ -37,6 +37,19 @@ while [[ $# -gt 0 ]]; do
     *) echo "Tham so khong hieu: $1"; exit 1;;
   esac
 done
+
+# Neu khong chi --image: tu tim soc-wazuh.tar(.gz) o cac cho hay dat.
+IMG_SEARCH=(
+  "$SCRIPT_DIR/soc-wazuh.tar.gz"  "$SCRIPT_DIR/soc-wazuh.tar"
+  "$PWD/soc-wazuh.tar.gz"         "$PWD/soc-wazuh.tar"
+  "$HOME/soc-wazuh.tar.gz"        "$HOME/soc-wazuh.tar"
+  "$HOME/Downloads/soc-wazuh.tar.gz" "$HOME/Downloads/soc-wazuh.tar"
+)
+if [[ -z "$IMAGE_TAR" ]]; then
+  for p in "${IMG_SEARCH[@]}" /media/sf_*/soc-wazuh.tar.gz /media/sf_*/soc-wazuh.tar; do
+    [[ -f "$p" ]] && IMAGE_TAR="$p" && break
+  done
+fi
 
 # 12 bai co san thu muc (bai 11 soc-detection-tuning sinh tu installer -> khong co o day)
 LABS_COPY=(soc-onboarding soc-log-to-alert soc-baseline soc-ssh-defense soc-sqli-waf \
@@ -82,9 +95,14 @@ if docker image inspect localhost:5000/soc-wazuh:latest >/dev/null 2>&1 \
    || docker image inspect soc-wazuh:latest >/dev/null 2>&1; then
   echo ">> Da co anh soc-wazuh - bo qua buoc load."
 else
-  if [[ ! -f "$IMAGE_TAR" ]]; then
-    echo "LOI: khong thay file anh nen: $IMAGE_TAR"
-    echo "     Hay copy 'soc-wazuh.tar.gz' vao canh script, hoac chi: --image /duong/dan/soc-wazuh.tar.gz"
+  if [[ -z "$IMAGE_TAR" || ! -f "$IMAGE_TAR" ]]; then
+    echo "LOI: khong tim thay 'soc-wazuh.tar.gz'. Da tim o:"
+    echo "       $SCRIPT_DIR/   (thu muc repo)"
+    echo "       $PWD/          (thu muc hien tai)"
+    echo "       $HOME/  va  $HOME/Downloads/"
+    echo "       /media/sf_*/   (thu muc chia se VirtualBox)"
+    echo "     -> Hay tha file vao MOT trong cac cho tren roi chay lai,"
+    echo "        hoac chi ro:  bash setup-newvm.sh --image /duong/dan/soc-wazuh.tar.gz"
     echo "     (File do nguoi DA co lab tao ra: docker save soc-wazuh:latest | gzip > soc-wazuh.tar.gz)"
     exit 1
   fi

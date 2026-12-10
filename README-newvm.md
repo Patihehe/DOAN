@@ -10,7 +10,7 @@ Hướng dẫn cho **người nhận** để chạy trọn lộ trình 13 bài (
 |---|---|
 | **VM Labtainers** (bản đầy đủ) | Đã cài Labtainers chính thức, có lệnh `labtainer` / `checkwork` / `stoplab` và biến `$LABTAINER_DIR`. Docker chạy được. Trống ~20–30 GB. |
 | **Mã nguồn** (repo này) | `git clone https://github.com/Patihehe/DOAN ~/THI_DOAN` |
-| **Ảnh nền `soc-wazuh.tar.gz`** (~6 GB) | Do người đã dùng lab gửi (qua USB / ổ mạng / Drive). Đặt **cạnh `setup-newvm.sh`** trong repo. |
+| **Ảnh nền `soc-wazuh.tar.gz`** (~6 GB) | Do người đã dùng lab gửi (qua USB / ổ mạng / Drive). Thả vào **home (`~`)** hoặc thư mục **`~/THI_DOAN`** — script tự tìm. |
 
 > **Vì sao cần file ảnh riêng?** Container `siem` của mọi bài dùng chung ảnh nền `soc-wazuh` để tiết kiệm đĩa. Ảnh Docker **không đi theo git**, nên phải chuyển tay một lần. File tạo bằng:
 > ```bash
@@ -21,18 +21,17 @@ Hướng dẫn cho **người nhận** để chạy trọn lộ trình 13 bài (
 
 ## 2. Cài đặt (một lệnh)
 
-Mở **terminal Labtainers** (để `$LABTAINER_DIR` được set), rồi:
+Mở **terminal Labtainers** (để `$LABTAINER_DIR` được set). Thả `soc-wazuh.tar.gz` vào home (`~`) hoặc thư mục `~/THI_DOAN`, rồi chạy **đúng 2 lệnh**:
 
 ```bash
 cd ~/THI_DOAN
-cp /đường/dẫn/tới/soc-wazuh.tar.gz .      # đặt ảnh nền cạnh script
 bash setup-newvm.sh
 ```
 
-Script sẽ tự động: nạp ảnh `soc-wazuh` + bật registry → chép 12 bài vào `labs/` → sinh bài 11 → kiểm tra và in **"SAN SANG"**.
+Script **tự tìm** `soc-wazuh.tar.gz` ở: thư mục repo, thư mục hiện tại, `~`, `~/Downloads`, và thư mục chia sẻ VirtualBox `/media/sf_*`. Sau đó tự động: nạp ảnh `soc-wazuh` + bật registry → chép 12 bài vào `labs/` → sinh bài 11 → kiểm tra và in **"SAN SANG"**.
 
 Tuỳ chọn:
-- `bash setup-newvm.sh --image /đường/dẫn/soc-wazuh.tar.gz` — ảnh để chỗ khác.
+- Nếu để ảnh ở chỗ khác: `bash setup-newvm.sh --image /chỗ/khác/soc-wazuh.tar.gz`
 - `bash setup-newvm.sh --symlink` — dùng symlink thay vì copy (gọn ổ; nếu build lỗi thì bỏ cờ này).
 - `bash setup-newvm.sh --prebuild` — dựng sẵn cả 13 bài luôn (lâu ~20–40', cần phiên desktop) để người học bấm là vào ngay.
 
