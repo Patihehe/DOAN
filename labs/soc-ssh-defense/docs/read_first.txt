@@ -10,16 +10,16 @@ ke tan cong CHIEM duoc gi, cai cam gi - roi UNG PHO cho triet de.
 Day la lan dau ban lam viec voi DUONG ONG THAT: tan cong that -> agent Wazuh
 that tren may nan nhan -> canh bao that tren dashboard (khong phai log nap san).
 
-!!! LAN DAU: siem can ~8-10' de cai xong Wazuh. Neu dashboard chua vao duoc,
-    doi them vai phut (tren siem co the xem:  tail -f /var/log/wazuh-install.log).
+!!! LAN DAU: siem can ~1-2' de Wazuh khoi dong (anh chung da cai san). Neu dashboard
+    chua vao duoc, doi them vai phut roi bam Refresh.
 
 ------------------------------------------------------------------------
 0) HAI TRAM LAM VIEC
 ------------------------------------------------------------------------
   - defender: Firefox tu mo dashboard  https://172.20.0.20
       (neu bao canh bao chung chi -> Advanced -> Accept the Risk / Add Exception)
-      Dang nhap:  admin / (lay mat khau: tren siem chay  sudo cat /root/wazuh-admin-credentials.txt)
-      (mat khau admin DOI moi lan build lai siem -> cu cat file tren de lay ban moi nhat)
+      Dang nhap:  admin / Q*uJjovx2guqFRqntC568k?lf3evm.jl
+      (mat khau admin CO DINH baked trong anh chung soc-wazuh - giong Bai 1-3/7/10.)
   - target (may nan nhan): KHONG co man hinh rieng. Analyst phai SSH tu defender:
       ssh analyst@target            (mat khau: analyst)
       (go "yes" neu hoi host key. Tu day ban vua GHI PHIEU vua UNG PHO.)
