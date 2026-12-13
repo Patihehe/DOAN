@@ -26,8 +26,8 @@ set -eo pipefail
 #   - Google Drive (vd https://drive.google.com/file/d/XXXX/view?usp=sharing)  -> tu dung gdown
 #   - hoac link truc tiep .tar.gz (http/https)                                 -> tu dung wget/curl
 # De TRONG neu muon nguoi dung tu copy file thu cong. Ghi de tam bang: --url <link>
-IMAGE_URL=""
-# (Tuy chon) sha256 cua soc-wazuh.tar.gz de kiem toan ven sau khi tai. De trong = bo qua.
+IMAGE_URL="https://drive.google.com/file/d/13lZ-g1c8WbRHFbgGMfCG-6vVWCuu3qur/view?usp=sharing"
+# (Tuy chon) sha256 cua file anh nen de kiem toan ven sau khi tai. De trong = bo qua.
 IMAGE_SHA256=""
 # ==============================================================================
 
