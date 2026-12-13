@@ -6,7 +6,8 @@
 #       bash setup-newvm.sh
 #
 #   Tham so (tuy chon):
-#       --image <path>   Duong dan file anh nen (mac dinh: soc-wazuh.tar.gz canh script)
+#       --url <link>     Link tai soc-wazuh.tar.gz (Drive/link truc tiep) neu may chua co file
+#       --image <path>   Duong dan file anh nen co san (neu tu copy thu cong)
 #       --symlink        Dung symlink thay vi copy lab (gon o, nhung mot so ban
 #                        Labtainers khong ua symlink -> neu build loi thi bo co nay)
 #       --prebuild       Dung san ca 13 bai luon (lau ~20-40', can phien desktop)
@@ -20,6 +21,16 @@
 # ============================================================================
 set -eo pipefail
 
+# ===================== CAU HINH (nguoi phat lab sua 1 lan) =====================
+# Link tai anh nen soc-wazuh.tar.gz:
+#   - Google Drive (vd https://drive.google.com/file/d/XXXX/view?usp=sharing)  -> tu dung gdown
+#   - hoac link truc tiep .tar.gz (http/https)                                 -> tu dung wget/curl
+# De TRONG neu muon nguoi dung tu copy file thu cong. Ghi de tam bang: --url <link>
+IMAGE_URL=""
+# (Tuy chon) sha256 cua soc-wazuh.tar.gz de kiem toan ven sau khi tai. De trong = bo qua.
+IMAGE_SHA256=""
+# ==============================================================================
+
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 LABS_SRC="$SCRIPT_DIR/labs"
 IMAGE_TAR=""
@@ -29,10 +40,11 @@ PREBUILD=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --image)   IMAGE_TAR="$2"; shift 2;;
+    --url)     IMAGE_URL="$2"; shift 2;;
     --symlink) LINK_MODE="symlink"; shift;;
     --prebuild) PREBUILD=1; shift;;
     -h|--help)
-      echo "Usage: bash setup-newvm.sh [--image <soc-wazuh.tar.gz>] [--symlink] [--prebuild]"
+      echo "Usage: bash setup-newvm.sh [--image <file>] [--url <link>] [--symlink] [--prebuild]"
       exit 0;;
     *) echo "Tham so khong hieu: $1"; exit 1;;
   esac
@@ -46,10 +58,38 @@ IMG_SEARCH=(
   "$HOME/Downloads/soc-wazuh.tar.gz" "$HOME/Downloads/soc-wazuh.tar"
 )
 if [[ -z "$IMAGE_TAR" ]]; then
-  for p in "${IMG_SEARCH[@]}" /media/sf_*/soc-wazuh.tar.gz /media/sf_*/soc-wazuh.tar; do
+  for p in "${IMG_SEARCH[@]}" \
+           /media/sf_*/soc-wazuh.tar.gz /media/sf_*/soc-wazuh.tar \
+           /mnt/hgfs/*/soc-wazuh.tar.gz /mnt/hgfs/*/soc-wazuh.tar; do
     [[ -f "$p" ]] && IMAGE_TAR="$p" && break
   done
 fi
+
+# Tai anh nen tu URL (Google Drive -> gdown; link truc tiep -> wget/curl). Ho tro resume.
+download_image() {
+  local url="$1" dest="$2"
+  echo ">> Tai anh nen (~6GB) tu: $url"
+  echo "   -> luu: $dest  (cho vai phut tuy mang)..."
+  if [[ "$url" == *drive.google.com* || "$url" == *docs.google.com* ]]; then
+    if ! python3 -c "import gdown" >/dev/null 2>&1; then
+      echo ">> Cai gdown (de tai file lon tu Google Drive)..."
+      python3 -m pip install --user -q gdown \
+        || pip3 install --user -q gdown \
+        || { echo "LOI: khong cai duoc gdown. Cai tay: python3 -m pip install --user gdown"; return 1; }
+    fi
+    python3 - "$url" "$dest" <<'PY'
+import sys, gdown
+gdown.download(sys.argv[1], sys.argv[2], fuzzy=True, quiet=False)
+PY
+  elif command -v wget >/dev/null 2>&1; then
+    wget -c -O "$dest" "$url"
+  elif command -v curl >/dev/null 2>&1; then
+    curl -fL -C - -o "$dest" "$url"
+  else
+    echo "LOI: khong co gdown/wget/curl de tai."; return 1
+  fi
+  [[ -s "$dest" ]]
+}
 
 # 12 bai co san thu muc (bai 11 soc-detection-tuning sinh tu installer -> khong co o day)
 LABS_COPY=(soc-onboarding soc-log-to-alert soc-baseline soc-ssh-defense soc-sqli-waf \
@@ -95,18 +135,27 @@ if docker image inspect localhost:5000/soc-wazuh:latest >/dev/null 2>&1 \
    || docker image inspect soc-wazuh:latest >/dev/null 2>&1; then
   echo ">> Da co anh soc-wazuh - bo qua buoc load."
 else
+  # Chua co file local -> tu tai tu URL neu da cau hinh (IMAGE_URL hoac --url)
+  if { [[ -z "$IMAGE_TAR" || ! -f "$IMAGE_TAR" ]]; } && [[ -n "$IMAGE_URL" ]]; then
+    IMAGE_TAR="$SCRIPT_DIR/soc-wazuh.tar.gz"
+    download_image "$IMAGE_URL" "$IMAGE_TAR" || { echo "LOI: tai anh nen that bai."; exit 1; }
+  fi
   if [[ -z "$IMAGE_TAR" || ! -f "$IMAGE_TAR" ]]; then
-    echo "LOI: khong tim thay 'soc-wazuh.tar.gz'. Da tim o:"
-    echo "       $SCRIPT_DIR/   (thu muc repo)"
-    echo "       $PWD/          (thu muc hien tai)"
-    echo "       $HOME/  va  $HOME/Downloads/"
-    echo "       /media/sf_*/   (thu muc chia se VirtualBox)"
-    echo "     -> Hay tha file vao MOT trong cac cho tren roi chay lai,"
-    echo "        hoac chi ro:  bash setup-newvm.sh --image /duong/dan/soc-wazuh.tar.gz"
-    echo "     (File do nguoi DA co lab tao ra: docker save soc-wazuh:latest | gzip > soc-wazuh.tar.gz)"
+    echo "LOI: khong co 'soc-wazuh.tar.gz' va chua cau hinh link tai."
+    echo "   Cach 1 (khuyen nghi): nguoi phat lab dien IMAGE_URL o dau script,"
+    echo "                         hoac chay:  bash setup-newvm.sh --url <link-tai>"
+    echo "   Cach 2: tu tha file vao mot trong cac cho da tim:"
+    echo "           $SCRIPT_DIR/ , $PWD/ , $HOME/ , $HOME/Downloads/ , /media/sf_*/ , /mnt/hgfs/*/"
+    echo "   (File tao boi nguoi DA co lab: docker save soc-wazuh:latest | gzip > soc-wazuh.tar.gz)"
     exit 1
   fi
-  echo ">> docker load tu: $IMAGE_TAR  (~6GB, cho vai phut)..."
+  if [[ -n "$IMAGE_SHA256" ]]; then
+    echo ">> Kiem sha256 (toan ven file)..."
+    got="$(sha256sum "$IMAGE_TAR" | awk '{print $1}')"
+    [[ "$got" == "$IMAGE_SHA256" ]] || { echo "LOI: sha256 KHONG khop (file hong/tai thieu). Got: $got"; exit 1; }
+    echo "   [OK] sha256 khop"
+  fi
+  echo ">> docker load tu: $IMAGE_TAR  (cho vai phut)..."
   case "$IMAGE_TAR" in
     *.gz) gunzip -c "$IMAGE_TAR" | docker load;;
     *)    docker load -i "$IMAGE_TAR";;
