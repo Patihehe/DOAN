@@ -156,10 +156,12 @@ else
     echo "   [OK] sha256 khop"
   fi
   echo ">> docker load tu: $IMAGE_TAR  (cho vai phut)..."
-  case "$IMAGE_TAR" in
-    *.gz) gunzip -c "$IMAGE_TAR" | docker load;;
-    *)    docker load -i "$IMAGE_TAR";;
-  esac
+  # Tu nhan biet nen gzip hay tar tho (khong phu thuoc duoi file)
+  if gzip -t "$IMAGE_TAR" >/dev/null 2>&1; then
+    gunzip -c "$IMAGE_TAR" | docker load
+  else
+    docker load -i "$IMAGE_TAR"
+  fi
 fi
 docker tag soc-wazuh:latest localhost:5000/soc-wazuh:latest 2>/dev/null || true
 
