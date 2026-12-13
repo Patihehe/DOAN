@@ -52,15 +52,15 @@ done
 
 # Neu khong chi --image: tu tim soc-wazuh.tar(.gz) o cac cho hay dat.
 IMG_SEARCH=(
-  "$SCRIPT_DIR/soc-wazuh.tar.gz"  "$SCRIPT_DIR/soc-wazuh.tar"
-  "$PWD/soc-wazuh.tar.gz"         "$PWD/soc-wazuh.tar"
-  "$HOME/soc-wazuh.tar.gz"        "$HOME/soc-wazuh.tar"
-  "$HOME/Downloads/soc-wazuh.tar.gz" "$HOME/Downloads/soc-wazuh.tar"
+  "$SCRIPT_DIR/soc-wazuh.tar.gz"  "$SCRIPT_DIR/soc-wazuh.tar"  "$SCRIPT_DIR/soc-wazuh.zip"
+  "$PWD/soc-wazuh.tar.gz"         "$PWD/soc-wazuh.tar"         "$PWD/soc-wazuh.zip"
+  "$HOME/soc-wazuh.tar.gz"        "$HOME/soc-wazuh.tar"        "$HOME/soc-wazuh.zip"
+  "$HOME/Downloads/soc-wazuh.tar.gz" "$HOME/Downloads/soc-wazuh.tar" "$HOME/Downloads/soc-wazuh.zip"
 )
 if [[ -z "$IMAGE_TAR" ]]; then
   for p in "${IMG_SEARCH[@]}" \
-           /media/sf_*/soc-wazuh.tar.gz /media/sf_*/soc-wazuh.tar \
-           /mnt/hgfs/*/soc-wazuh.tar.gz /mnt/hgfs/*/soc-wazuh.tar; do
+           /media/sf_*/soc-wazuh.tar.gz /media/sf_*/soc-wazuh.tar /media/sf_*/soc-wazuh.zip \
+           /mnt/hgfs/*/soc-wazuh.tar.gz /mnt/hgfs/*/soc-wazuh.tar /mnt/hgfs/*/soc-wazuh.zip; do
     [[ -f "$p" ]] && IMAGE_TAR="$p" && break
   done
 fi
@@ -156,9 +156,18 @@ else
     echo "   [OK] sha256 khop"
   fi
   echo ">> docker load tu: $IMAGE_TAR  (cho vai phut)..."
-  # Tu nhan biet nen gzip hay tar tho (khong phu thuoc duoi file)
+  # Tu nhan biet dinh dang theo NOI DUNG (khong phu thuoc duoi file): gzip / zip / tar tho
   if gzip -t "$IMAGE_TAR" >/dev/null 2>&1; then
     gunzip -c "$IMAGE_TAR" | docker load
+  elif [[ "$(head -c2 "$IMAGE_TAR" 2>/dev/null)" == "PK" ]]; then
+    echo ">> Phat hien file ZIP - giai nen lay .tar ben trong (can ~15GB trong tam)..."
+    command -v unzip >/dev/null 2>&1 || sudo apt-get install -y unzip || sudo apt install -y unzip
+    TMP_UNZIP="$(mktemp -d -p "$(dirname "$IMAGE_TAR")")"
+    unzip -o "$IMAGE_TAR" -d "$TMP_UNZIP"
+    INNER_TAR="$(find "$TMP_UNZIP" -maxdepth 2 -type f -name '*.tar' | head -1)"
+    [[ -n "$INNER_TAR" ]] || { echo "LOI: trong ZIP khong tim thay file .tar"; rm -rf "$TMP_UNZIP"; exit 1; }
+    docker load -i "$INNER_TAR"
+    rm -rf "$TMP_UNZIP"
   else
     docker load -i "$IMAGE_TAR"
   fi
