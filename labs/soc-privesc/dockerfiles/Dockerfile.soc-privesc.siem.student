@@ -79,7 +79,11 @@ ADD $labdir/$imagedir/home_tar/home.tar $HOME
 RUN rm -f $HOME/home.tar
 ADD $labdir/$lab.tar.gz $HOME
 USER root
-RUN rm -rf /home/$user_name/.local/.email /home/$user_name/.local/.seed /home/$user_name/.local/.container_name /home/$user_name/.local/.initialized /home/$user_name/.local/zip /home/$user_name/.local/result \
+RUN rm -rf /home/$user_name/.local/.email /home/$user_name/.local/.seed /home/$user_name/.local/.container_name /home/$user_name/.local/.initialized /home/$user_name/.local/.watermark /home/$user_name/.local/zip /home/$user_name/.local/result \
     && mkdir -p /home/$user_name/.local/result /home/$user_name/.local/zip && echo "soc-privesc" > /home/$user_name/.local/.labname \
     && chown -R $user_name:$user_name /home/$user_name/.local 2>/dev/null || true
+RUN for s in wazuh-indexer wazuh-manager; do \
+      mkdir -p /etc/systemd/system/$s.service.d && \
+      printf '[Service]\nTimeoutStartSec=300\nRestart=on-failure\nRestartSec=10\n' > /etc/systemd/system/$s.service.d/override.conf; \
+    done
 CMD ["/entrypoint.sh"]

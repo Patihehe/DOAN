@@ -38,7 +38,7 @@ docker exec "$C" bash -c '
          /tmp/* /var/tmp/* /usr/share/doc/* /usr/share/man/* \
          /home/ubuntu/.local/.labname /home/ubuntu/.local/.email \
          /home/ubuntu/.local/.seed /home/ubuntu/.local/.container_name \
-         /home/ubuntu/.local/.initialized /home/ubuntu/.local/zip/* \
+         /home/ubuntu/.local/.initialized /home/ubuntu/.local/.watermark /home/ubuntu/.local/zip/* \
          /home/ubuntu/.local/result/* 2>/dev/null
   apt-get clean 2>/dev/null
   find /var/log -type f -exec truncate -s 0 {} + 2>/dev/null
