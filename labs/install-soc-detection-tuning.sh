@@ -657,7 +657,7 @@ ADD $labdir/$lab.tar.gz $HOME
 #
 USER root
 RUN rm -rf /home/$user_name/.local/.email /home/$user_name/.local/.seed /home/$user_name/.local/.container_name /home/$user_name/.local/.initialized /home/$user_name/.local/zip /home/$user_name/.local/result \
-    && mkdir -p /home/$user_name/.local && echo "soc-detection-tuning" > /home/$user_name/.local/.labname \
+    && mkdir -p /home/$user_name/.local/result /home/$user_name/.local/zip && echo "soc-detection-tuning" > /home/$user_name/.local/.labname \
     && chown -R $user_name:$user_name /home/$user_name/.local 2>/dev/null || true
 # Locale cho shell tuong tac (nano) - .bashrc chac an nhat du terminal mo kieu nao.
 RUN printf '\nexport LANG=C.UTF-8\nexport LC_ALL=C.UTF-8\n' >> /home/$user_name/.bashrc \
