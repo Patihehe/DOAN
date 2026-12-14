@@ -61,7 +61,7 @@ ADD $labdir/$imagedir/home_tar/home.tar $HOME
 RUN rm -f $HOME/home.tar
 ADD $labdir/$lab.tar.gz $HOME
 USER root
-RUN rm -rf /home/$user_name/.local/.email /home/$user_name/.local/.seed /home/$user_name/.local/.container_name /home/$user_name/.local/.initialized /home/$user_name/.local/.watermark /home/$user_name/.local/zip /home/$user_name/.local/result \
+RUN rm -rf /var/labtainer/did_param /home/$user_name/.local/.email /home/$user_name/.local/.seed /home/$user_name/.local/.container_name /home/$user_name/.local/.initialized /home/$user_name/.local/.watermark /home/$user_name/.local/zip /home/$user_name/.local/result \
     && mkdir -p /home/$user_name/.local/result /home/$user_name/.local/zip && echo "soc-shift-capstone" > /home/$user_name/.local/.labname \
     && chown -R $user_name:$user_name /home/$user_name/.local 2>/dev/null || true
 RUN printf '%s\n' '#!/bin/bash' \

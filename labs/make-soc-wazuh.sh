@@ -36,7 +36,7 @@ docker exec "$C" bash -c '
   rm -rf /root/wz /root/wazuh-install-files* /root/*.tar /root/*.tar.gz \
          /var/lib/apt/lists/* /var/cache/apt/archives/*.deb \
          /tmp/* /var/tmp/* /usr/share/doc/* /usr/share/man/* \
-         /home/ubuntu/.local/.labname /home/ubuntu/.local/.email \
+         /var/labtainer/did_param /home/ubuntu/.local/.labname /home/ubuntu/.local/.email \
          /home/ubuntu/.local/.seed /home/ubuntu/.local/.container_name \
          /home/ubuntu/.local/.initialized /home/ubuntu/.local/.watermark /home/ubuntu/.local/zip/* \
          /home/ubuntu/.local/result/* 2>/dev/null
