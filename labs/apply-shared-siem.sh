@@ -60,8 +60,9 @@ RUN rm -f $HOME/home.tar
 ADD $labdir/$lab.tar.gz $HOME
 
 USER root
-RUN mkdir -p /home/$user_name/.local && echo "__LABNAME__" > /home/$user_name/.local/.labname \
-    && chown $user_name:$user_name /home/$user_name/.local/.labname 2>/dev/null || true
+RUN rm -rf /home/$user_name/.local/.email /home/$user_name/.local/.seed /home/$user_name/.local/.container_name /home/$user_name/.local/.initialized /home/$user_name/.local/zip /home/$user_name/.local/result \
+    && mkdir -p /home/$user_name/.local && echo "__LABNAME__" > /home/$user_name/.local/.labname \
+    && chown -R $user_name:$user_name /home/$user_name/.local 2>/dev/null || true
 CMD ["/entrypoint.sh"]
 SIEM_DF
 

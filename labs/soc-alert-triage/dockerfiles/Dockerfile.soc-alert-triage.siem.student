@@ -29,7 +29,6 @@ RUN printf '%s\n' '<ossec_config><localfile><log_format>syslog</log_format><loca
     && touch /var/log/soc-queue.log && chmod 666 /var/log/soc-queue.log
 RUN printf '%s\n' \
   '#!/bin/bash' \
-  '# ensure_mgr: anh soc-wazuh hay fail wazuh-manager luc first-boot (boot-race indexer) -> restart cho song.' \
   'mgr_active(){ [ "$(systemctl is-active wazuh-manager 2>/dev/null)" = "active" ]; }' \
   'ensure_mgr(){ for i in $(seq 1 30); do mgr_active && return 0; sleep 2; done; for r in 1 2 3; do systemctl restart wazuh-manager >/dev/null 2>&1; for j in $(seq 1 25); do mgr_active && return 0; sleep 3; done; done; }' \
   'ensure_mgr' \
@@ -73,6 +72,7 @@ ADD $labdir/$imagedir/home_tar/home.tar $HOME
 RUN rm -f $HOME/home.tar
 ADD $labdir/$lab.tar.gz $HOME
 USER root
-RUN mkdir -p /home/$user_name/.local && echo "soc-alert-triage" > /home/$user_name/.local/.labname \
-    && chown $user_name:$user_name /home/$user_name/.local/.labname 2>/dev/null || true
+RUN rm -rf /home/$user_name/.local/.email /home/$user_name/.local/.seed /home/$user_name/.local/.container_name /home/$user_name/.local/.initialized /home/$user_name/.local/zip /home/$user_name/.local/result \
+    && mkdir -p /home/$user_name/.local && echo "soc-alert-triage" > /home/$user_name/.local/.labname \
+    && chown -R $user_name:$user_name /home/$user_name/.local 2>/dev/null || true
 CMD ["/entrypoint.sh"]
