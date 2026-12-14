@@ -128,6 +128,12 @@ echo ">> LABTAINER_DIR = $LABTAINER_DIR"
 echo ">> Nguon lab     = $LABS_SRC"
 echo ">> Che do chep   = $LINK_MODE"
 
+if [[ "$(sysctl -n vm.max_map_count 2>/dev/null || echo 0)" -lt 262144 ]]; then
+  echo ">> Tang vm.max_map_count=262144 cho wazuh-indexer..."
+  sudo sysctl -w vm.max_map_count=262144 >/dev/null 2>&1 || true
+  echo "vm.max_map_count=262144" | sudo tee /etc/sysctl.d/99-wazuh.conf >/dev/null 2>&1 || true
+fi
+
 # ---------- 1) Anh nen soc-wazuh + registry ----------
 echo ""
 echo "----- 1) Anh nen soc-wazuh -----"
