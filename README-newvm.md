@@ -188,5 +188,5 @@ stoplab   soc-onboarding      # dừng bài và đóng gói kết quả
 | Build lỗi khi dùng `--symlink` | Phiên bản Labtainers hiện tại không hỗ trợ symlink cho lab; chạy lại `bash setup-newvm.sh` không kèm `--symlink` |
 
 ### Lưu ý quan trọng
-- **Tuyệt đối không** chạy `docker system prune -a` hoặc `docker image prune -a`, vì sẽ xóa sạch ảnh nền Labtainers và `soc-wazuh`.
+- **Sau mỗi bài lab nên ** chạy `docker system prune -a` hoặc `docker image prune -a`, để dọn dẹp disk phát sinh từ các image của bài trước 
 - Nên lưu dự phòng một bản `soc-wazuh.tar.gz` trên máy thật hoặc USB để tái sử dụng nếu cần cài lại máy ảo.
